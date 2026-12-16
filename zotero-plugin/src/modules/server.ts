@@ -20,6 +20,17 @@ import {
   type CollectionMapping,
 } from "./mappingStore";
 import { importNote, importNotes, type ImportNotePayload } from "./noteSyncer";
+import {
+  importArtifact,
+  type ImportArtifactPayload,
+} from "./artifactSyncer";
+import {
+  listImportedNotes,
+  relateItems,
+  unrelateItems,
+  type ListImportedNotesPayload,
+  type RelateItemsPayload,
+} from "./relate";
 
 function sendJson(
   sendResponseCallback: Function,
@@ -283,6 +294,89 @@ class ImportNotesEndpoint {
 }
 
 /**
+ * POST /n2z/import-artifact — Pro: import a NotebookLM Studio artifact into
+ * Zotero as a document item with attached file + source references.
+ */
+class ImportArtifactEndpoint {
+  supportedMethods = ["POST"];
+  supportedDataTypes = ["application/json"];
+  permitBookmarklet = false;
+
+  async init(_urlObj: any, data: any, sendResponseCallback: Function) {
+    try {
+      const body = typeof data === "string" ? JSON.parse(data) : data;
+      const result = await importArtifact(body as ImportArtifactPayload);
+      success(sendResponseCallback, result);
+    } catch (e: any) {
+      error(sendResponseCallback, 500, e.message);
+    }
+  }
+}
+
+/**
+ * POST /n2z/list-imported-notes — Pro: list NotebookLM-imported notes and
+ * artifacts across a library, for the Relate UI.
+ * Body: { libraryId?: number, query?: string }
+ */
+class ListImportedNotesEndpoint {
+  supportedMethods = ["POST"];
+  supportedDataTypes = ["application/json"];
+  permitBookmarklet = false;
+
+  async init(_urlObj: any, data: any, sendResponseCallback: Function) {
+    try {
+      const body = typeof data === "string" ? JSON.parse(data) : data;
+      const items = await listImportedNotes(
+        (body || {}) as ListImportedNotesPayload,
+      );
+      success(sendResponseCallback, items);
+    } catch (e: any) {
+      error(sendResponseCallback, 500, e.message);
+    }
+  }
+}
+
+/**
+ * POST /n2z/relate-items — Pro: link two Zotero items as Related.
+ * Body: { itemIdA: number, itemIdB: number }
+ */
+class RelateItemsEndpoint {
+  supportedMethods = ["POST"];
+  supportedDataTypes = ["application/json"];
+  permitBookmarklet = false;
+
+  async init(_urlObj: any, data: any, sendResponseCallback: Function) {
+    try {
+      const body = typeof data === "string" ? JSON.parse(data) : data;
+      const result = await relateItems(body as RelateItemsPayload);
+      success(sendResponseCallback, result);
+    } catch (e: any) {
+      error(sendResponseCallback, 500, e.message);
+    }
+  }
+}
+
+/**
+ * POST /n2z/unrelate-items — Pro: remove a Related link between two items.
+ * Body: { itemIdA: number, itemIdB: number }
+ */
+class UnrelateItemsEndpoint {
+  supportedMethods = ["POST"];
+  supportedDataTypes = ["application/json"];
+  permitBookmarklet = false;
+
+  async init(_urlObj: any, data: any, sendResponseCallback: Function) {
+    try {
+      const body = typeof data === "string" ? JSON.parse(data) : data;
+      const result = await unrelateItems(body as RelateItemsPayload);
+      success(sendResponseCallback, result);
+    } catch (e: any) {
+      error(sendResponseCallback, 500, e.message);
+    }
+  }
+}
+
+/**
  * POST /n2z/debug — Debug endpoint to inspect collection items and attachments
  * Body: { collectionId: number }
  */
@@ -342,6 +436,10 @@ const endpoints: Record<string, any> = {
   "/n2z/file": FileEndpoint,
   "/n2z/mapping": MappingEndpoint,
   "/n2z/import-notes": ImportNotesEndpoint,
+  "/n2z/import-artifact": ImportArtifactEndpoint,
+  "/n2z/list-imported-notes": ListImportedNotesEndpoint,
+  "/n2z/relate-items": RelateItemsEndpoint,
+  "/n2z/unrelate-items": UnrelateItemsEndpoint,
   "/n2z/debug": DebugEndpoint,
   "/n2z/debug-collections": DebugCollectionsEndpoint,
 };

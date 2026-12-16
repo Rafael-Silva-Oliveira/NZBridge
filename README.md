@@ -13,6 +13,8 @@
 
 NZBridge enables **bidirectional sync** between [Zotero](https://www.zotero.org/) and [Gemini Notebook](https://notebooklm.google.com/). Push your research library into NotebookLM for AI-powered analysis, then pull your generated notes back into Zotero — all without leaving your browser.
 
+The **Zotero plugin is free and open source** (AGPL-3.0-or-later). The **browser extension** is distributed through the Edge Add-ons and Chrome Web Stores with an optional **NZBridge Pro** subscription (**€1.99/month**) for advanced features such as exporting Studio artifacts to Zotero, all-at-once uploads with per-file progress, and cross-notebook note relations.
+
 ## Demo
 
 <div align="center">
@@ -44,9 +46,10 @@ NZBridge enables **bidirectional sync** between [Zotero](https://www.zotero.org/
 - **PDF upload** — Local PDF attachments are uploaded directly to NotebookLM as sources
 - **URL sources** — Items without local files are synced as web sources using their best available URL
 - **Batch processing** — Multiple URLs are pasted in a single operation
+- **All-at-once uploads (Pro)** — Upload all selected files together with no batch-size cap and an individual progress bar per file. The free plan uploads files in batches of 4
 - **Auto-naming** — New notebooks are automatically named after the Zotero collection
 - **Duplicate detection** — Already-synced items are skipped (per collection-notebook pair)
-- **50-source limit** — Warns if a collection exceeds NotebookLM's per-notebook limit
+- **Notebook source limit** — Warns when a collection exceeds Gemini Notebook's 50-source account limit (Google AI Pro/Ultra accounts may allow more) and lets you untick items to pick a subset
 
 ### Backward Sync (NotebookLM -> Zotero)
 - **Note extraction** — Finds saved notes in the Sources panel where current builds keep them (including notes inside collapsible groups), and in the Studio panel on older builds
@@ -57,6 +60,16 @@ NZBridge enables **bidirectional sync** between [Zotero](https://www.zotero.org/
 - **Parent items** — Creates proper Zotero document items (compatible with Notion sync using tools such as Notero)
 - **Tags** — Automatically adds default tags (`n2z`, `NotebookLM`), notebook name, note type, and custom user tags
 - **Overwrite support** — Re-importing updates existing notes instead of creating duplicates
+
+### Pro Features (NZBridge Pro — €1.99/month)
+- **Studio Artifacts → Zotero** — Export Audio/Video Overviews, slide decks (**PDF or PPTX**), infographics, mind maps, flashcards and other downloadable Studio outputs into Zotero as document items with the file attached
+- **Reference associations** — Each exported artifact gets a “Sources referenced” note and Zotero **Related** links to the references used to generate it (clickable in both directions in Zotero)
+- **All-at-once uploads** — All selected files upload together (no 4-file batch cap) with a scrollable per-file progress list and individual progress bars; automatically falls back to smaller size-aware batches if a mega-drop fails
+- **Relate notes across notebooks** — Link notes and artifacts across different notebooks as Zotero Related items, with suggestions based on shared notebooks/tags/titles and one-click Link/Unlink
+- **Sync history & retry** — See recent sync runs and retry only the failed items
+- **Customization** — Default note tags, parent item type, note header/footer HTML, and optional auto-relate for notes from the same notebook
+- **Scheduled checks** — Optional Pro auto-sync check every 30 minutes when a mapped notebook tab is open
+- **Built-in Pro guide** — A Pro tab in the popup explains every feature and manages your license and subscription
 
 ### Robust UI
 - **Collapsed layout support** — Works on both wide (3-column) and narrow/vertical (tabbed) NotebookLM layouts
@@ -121,24 +134,18 @@ The plugin starts a local HTTP server automatically whenever Zotero is running. 
 
 ### Step 2 — Install the Browser Extension
 
-#### Option A: From the store
-- **Edge**: Install from the [Edge Add-ons Store](https://microsoftedge.microsoft.com/addons/detail/nzbridge-%E2%80%94-notebooklm-zot/hkmphghembjnkakgpffjkgfgkgccench)
+The browser extension is distributed **only through official browser stores** — it is not available as a ZIP download or unpacked folder from this repository.
 
-#### Option B: Load unpacked (useful when new updates are released on github, but yet to be published in Edge Add-ons Store - This can take 7 days to be updated on the store)
-1. Download or clone this repository
-2. Open your browser and navigate to the extensions page:
-   - **Edge**: `edge://extensions/`
-   - **Chrome**: `chrome://extensions/`
-3. Enable **Developer mode**
-4. Click **Load unpacked**
-5. Select the `browser-extension/` folder from this repository (unzip the `Source code (zip)` file in the releases)
-6. The NZBridge icon will appear in your toolbar — pin it for easy access
+- **Edge**: Install from the [Edge Add-ons Store](https://microsoftedge.microsoft.com/addons/detail/nzbridge-%E2%80%94-notebooklm-zot/hkmphghembjnkakgpffjkgfgkgccench)
+- **Chrome**: Install from the Chrome Web Store (listing link coming soon)
+
+After installation, pin the NZBridge icon in your browser toolbar for easy access. Pro features can be purchased directly from the **Pro** tab inside the extension.
 
 ## Usage
 
 **Note**: If you are using an external storage other than Zoteros default, I recommend using [ZotMoov](https://github.com/wileyyugioh/zotmoov) to sync your collections across devices. It is also highly recommended to have the PDFs as attachments, as websites may have bot detection and will not render the PDFs.
 
-The popup has four tabs — **To NotebookLM**, **To Zotero**, **Mappings** and **Updates**:
+The popup has five tabs — **To NotebookLM**, **To Zotero**, **Relate** (Pro), **Pro** (license, guide and settings/history) and **More** (Mappings + Updates):
 
 <p align="center">
   <img src="docs/15-nzbridge-popup.png" alt="The NZBridge popup" width="560">
@@ -179,7 +186,7 @@ Upload PDFs and URLs from a Zotero collection as sources in a NotebookLM noteboo
 
    ![NotebookLM Chat with uploaded sources](docs/05-notebooklm-chat.png)
 
-> **Tip:** NotebookLM supports a maximum of **50 sources** per notebook. If your collection is larger, split it into sub-collections.
+> **Tip:** NotebookLM supports a maximum of **50 sources** per notebook on standard accounts (Google AI Pro/Ultra accounts may allow more). If your collection is larger, untick items to choose a subset or split it into sub-collections.
 
 ### Backward Sync — Pull notes from NotebookLM to Zotero
 
@@ -206,9 +213,41 @@ Extract saved notes from NotebookLM and import them into Zotero as document item
 
 > **Tip:** Imported notes are created as Document parent items, making them compatible with sync tools like [Notero](https://github.com/dvanoni/notero) for Notion integration.
 
+### Pro: Export Studio Artifacts to Zotero
+
+Export NotebookLM's generated Studio outputs into your Zotero library with the file attached and links to the references used to generate it.
+
+1. Open a notebook in NotebookLM / Gemini Notebook and generate Studio outputs (Audio Overview, Video Overview, Slide Deck, Mind Map, Infographic, Flashcards, etc.)
+2. In the NZBridge popup, go to **To Zotero**, choose a target collection, and find the **Studio Artifacts** section
+3. Click **Find Studio Artifacts**, tick the outputs you want (for slide decks you can choose **PDF** or **PowerPoint .pptx**), then click **Import Selected**
+4. Each output is created as a Zotero Document item with:
+   - the downloaded file as a child attachment (audio/video overviews, PDF/PPTX, PNG, CSV…)
+   - a **Sources referenced** child note linking to the references used
+   - Zotero **Related** links to those reference items, visible in both the artifact and the references
+5. Re-importing an artifact updates the existing item instead of creating a duplicate
+
+### Pro: Relate Notes Across Notebooks
+
+1. Open the **Relate** tab (Pro)
+2. Search or scroll the imported notes/artifacts list and click two items to select them
+3. Click **Link as Related** (or use a **Suggested related notes** entry) — Zotero's **Related** tab on both items now shows the link
+4. Use **Unlink** next to an existing link to remove it
+5. Enable **Auto-relate new notes to other notes from the same notebook** in **Pro → Pro Settings** if you want new imports linked automatically
+
+### NZBridge Pro Subscription
+
+NZBridge Pro is a single subscription at **€1.99/month**, billed by **Lemon Squeezy** (a Stripe company acting as merchant of record, handling VAT/receipts).
+
+1. Open the **Pro** tab and click **Upgrade to Pro** — checkout opens in a new tab
+2. After purchase, copy the license key from your receipt/confirmation page or email
+3. Paste the key into **License key** and click **Activate** — Pro features unlock immediately
+4. Use **Manage subscription** to retrieve/manage billing, or **Deactivate this device** to release this browser profile's activation
+
+Validation runs when needed (at most once per 24 hours) with a 7-day offline grace period. Your free features continue to work without a subscription. See [PRIVACY.md](PRIVACY.md) for what license data is sent to Lemon Squeezy.
+
 ### Managing Mappings
 
-The **"Mappings"** tab shows all collection-notebook links that NZBridge has created. From here you can:
+The **More** tab shows all collection-notebook links that NZBridge has created. From here you can:
 - View which Zotero collection is linked to which NotebookLM notebook
 - Delete a mapping to unlink them
 - Use the **Reset** button in the "To NotebookLM" tab to clear sync history and re-sync items
@@ -217,18 +256,22 @@ The **"Mappings"** tab shows all collection-notebook links that NZBridge has cre
 
 | Component | Technology | Purpose |
 |-----------|-----------|---------|
-| **Zotero Plugin** | Zotero 7/8 plugin (TypeScript) | HTTP server exposing collections, files, and note import API |
-| **Browser Extension** | Chrome MV3 extension | UI popup + background service worker that orchestrates sync via DOM scripting |
+| **Zotero Plugin** | Zotero 7+ plugin (TypeScript) | Free/open-source HTTP server exposing collections, files, artifact/note import and item-relation APIs |
+| **Browser Extension** | Chrome/Edge MV3 extension (proprietary, store-distributed) | UI popup + background service worker that orchestrates sync, artifact export and relations via DOM scripting |
 
-The browser extension communicates with the Zotero plugin via `localhost:23119` (Zotero's built-in HTTP server).
+Both components talk over `localhost:23119` (Zotero's built-in HTTP server). **NZBridge Pro** licensing is handled in the extension via the Lemon Squeezy License API; the Zotero plugin remains free and does not enforce Pro gates.
 
 ## Permissions
 
 ### Browser Extension
 - `activeTab` — Interact with the active NotebookLM tab
 - `scripting` — Inject scripts for DOM automation
-- `debugger` — Chrome DevTools Protocol for PDF file upload
-- `storage` — Persist sync state and mappings
+- `debugger` — Chrome DevTools Protocol for PDF/artifact upload and download automation
+- `storage` — Persist sync state, mappings, cached extractions and license status
+- `alarms` — Optional Pro scheduled auto-sync checks (every 30 minutes when a mapped notebook tab is open)
+- Host permissions: `http://localhost:23119/*` (local Zotero plugin), `https://notebook.google.com/*` and `https://notebooklm.google.com/*` (notebook pages), and `https://api.lemonsqueezy.com/*` (Pro license activation/validation)
+
+See [PRIVACY.md](PRIVACY.md) for details on data handling and the Lemon Squeezy license API.
 
 ### Zotero Plugin
 - Runs an HTTP server on `localhost:23119` (Zotero's built-in connector port)
@@ -246,7 +289,7 @@ npm run build    # Production build
 ```
 
 ### Browser Extension
-No build step required — load `browser-extension/` directly as an unpacked extension. Edit files and reload the extension from `chrome://extensions/`.
+The browser extension is proprietary and maintained in a separate private repository; it is distributed only through the Microsoft Edge Add-ons Store and the Chrome Web Store. Build/test instructions for the extension (`npm test`, `npm run build:demo`, `npm run build:store`) are kept with that private source tree.
 
 ## Troubleshooting
 
@@ -257,7 +300,9 @@ No build step required — load `browser-extension/` directly as an unpacked ext
 | Collections won't load / sync times out | Almost always the **"Local Network Access"** block below (Chrome/Edge 142+) |
 | PDFs not uploading | Ensure the NotebookLM tab is active and the notebook is open |
 | No notes found during import | Make sure the notebook has saved notes (not just chat responses). In current NotebookLM they are listed in the Sources panel; in older builds in the Studio panel |
-| Sources exceed 50 limit | Split your Zotero collection into smaller sub-collections |
+| No artifacts found in Studio | Generate an artifact in the Studio panel first (Audio/Video Overview, Slide Deck, Mind Map, etc.) and make sure it has finished generating. Reports/notes exported only to Google Docs may not offer a direct file download |
+| Artifact import fails | Confirm the artifact finished generating, your Pro license is active, and the Zotero plugin is updated to v0.7.0 or later |
+| Sources exceed 50 limit | Gemini Notebook accounts are limited to 50 sources per notebook (Google AI Pro/Ultra may allow more). Untick items to choose a subset or split into sub-collections |
 
 ### Chrome/Edge 142+ blocks the Zotero connection (Local Network Access)
 
@@ -282,8 +327,12 @@ chrome-extension://<EXTENSION_ID>/*
 
 ## License
 
-AGPL-3.0-or-later
+NZBridge uses a split license:
 
+- **Zotero plugin** (`zotero-plugin/`): **AGPL-3.0-or-later** — free and open source (see `zotero-plugin/LICENSE`).
+- **Browser extension**: **proprietary commercial license — all rights reserved** (maintained in the private extension repository and shown in the store listing; distributed only through official Edge/Chrome stores). Prior public AGPL releases of the extension (through v0.6.0) remain AGPL-3.0-or-later.
+- **NZBridge** name and logo are trademarks of Rafael Oliveira; not licensed for use by forks except as required for attribution.
+- **Privacy**: [PRIVACY.md](PRIVACY.md).
 
 ---
 

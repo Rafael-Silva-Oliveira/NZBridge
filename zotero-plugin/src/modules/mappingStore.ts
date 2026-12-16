@@ -18,6 +18,23 @@ export interface CollectionMapping {
   // detection. Stored as JSON, so the union round-trips faithfully.
   syncedItemHashes: Record<string, string | Record<string, unknown>>;
   importedNoteIds: string[];
+  // Pro: artifacts exported from NotebookLM Studio (audio, video, slides, …).
+  // Optional because mappings created by older plugin versions lack them.
+  importedArtifactIds?: string[];
+  // Pro: provenance for imported artifacts (artifactId -> source references).
+  artifactSourceRefs?: Record<
+    string,
+    {
+      notebookId?: string;
+      notebookName?: string;
+      refs: Array<{
+        name: string;
+        url?: string;
+        zoteroItemId?: number;
+        zoteroItemKey?: string;
+      }>;
+    }
+  >;
 }
 
 const PREF_KEY = "mappings";
@@ -42,14 +59,27 @@ function writeMappings(mappings: CollectionMapping[]): void {
   );
 }
 
+function normalizeMapping(m: CollectionMapping): CollectionMapping {
+  if (!Array.isArray(m.importedNoteIds)) m.importedNoteIds = [];
+  if (!Array.isArray(m.importedArtifactIds)) m.importedArtifactIds = [];
+  if (!m.artifactSourceRefs || typeof m.artifactSourceRefs !== "object") {
+    m.artifactSourceRefs = {};
+  }
+  if (!m.syncedItemHashes || typeof m.syncedItemHashes !== "object") {
+    m.syncedItemHashes = {};
+  }
+  return m;
+}
+
 export function getMappings(): CollectionMapping[] {
-  return readMappings();
+  return readMappings().map(normalizeMapping);
 }
 
 export function getMapping(
   collectionId: number,
 ): CollectionMapping | null {
-  return readMappings().find((m) => m.collectionId === collectionId) ?? null;
+  const m = readMappings().find((m) => m.collectionId === collectionId);
+  return m ? normalizeMapping(m) : null;
 }
 
 export function setMapping(mapping: CollectionMapping): void {
@@ -112,4 +142,35 @@ export function addImportedNoteId(
     mapping.importedNoteIds.push(noteId);
     writeMappings(mappings);
   }
+}
+
+export function addImportedArtifactId(
+  collectionId: number,
+  artifactId: string,
+): void {
+  const mappings = readMappings();
+  const mapping = mappings.find((m) => m.collectionId === collectionId);
+  if (!mapping) return;
+  if (!Array.isArray(mapping.importedArtifactIds)) {
+    mapping.importedArtifactIds = [];
+  }
+  if (!mapping.importedArtifactIds.includes(artifactId)) {
+    mapping.importedArtifactIds.push(artifactId);
+    writeMappings(mappings);
+  }
+}
+
+export function setArtifactSourceRefs(
+  collectionId: number,
+  artifactId: string,
+  data: NonNullable<CollectionMapping["artifactSourceRefs"]>[string],
+): void {
+  const mappings = readMappings();
+  const mapping = mappings.find((m) => m.collectionId === collectionId);
+  if (!mapping) return;
+  if (!mapping.artifactSourceRefs || typeof mapping.artifactSourceRefs !== "object") {
+    mapping.artifactSourceRefs = {};
+  }
+  mapping.artifactSourceRefs[artifactId] = data;
+  writeMappings(mappings);
 }

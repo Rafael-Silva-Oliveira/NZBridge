@@ -4,6 +4,7 @@
  */
 
 import { addImportedNoteId, getMapping } from "./mappingStore";
+import { autoRelateToSameNotebook } from "./relate";
 
 export interface ImportNotePayload {
   collectionId: number;
@@ -15,7 +16,23 @@ export interface ImportNotePayload {
   tags?: string[];
   timestamp: string;
   noteExternalId: string;
+  // Pro customization (optional; defaults preserve the free behavior)
+  parentItemType?: string;
+  headerHtml?: string;
+  footerHtml?: string;
+  autoRelate?: boolean;
 }
+
+const ALLOWED_PARENT_ITEM_TYPES = new Set([
+  "document",
+  "journalArticle",
+  "report",
+  "webpage",
+  "conferencePaper",
+  "thesis",
+  "bookSection",
+  "preprint",
+]);
 
 export interface ImportNoteResult {
   zoteroItemId: number;
@@ -73,9 +90,14 @@ export async function importNote(
     // If we couldn't find the existing item, create a new one (fall through)
   }
 
-  // Create a parent "document" item so the note has proper metadata
-  // (standalone notes can't sync with tools like Notion that require a parent)
-  const parent = new Zotero.Item("document");
+  // Create a parent item so the note has proper metadata (standalone notes
+  // can't sync with tools like Notion that require a parent). Pro can pick
+  // another parent item type; defaults to "document".
+  const requestedType = payload.parentItemType || "document";
+  const parentItemType = ALLOWED_PARENT_ITEM_TYPES.has(requestedType)
+    ? requestedType
+    : "document";
+  const parent = new Zotero.Item(parentItemType as any);
   parent.libraryID = collection.libraryID;
   parent.setField("title", payload.noteTitle);
   parent.setField("abstractNote", `Imported from NotebookLM (${payload.noteType})`);
@@ -125,6 +147,12 @@ export async function importNote(
     addImportedNoteId(payload.collectionId, payload.noteExternalId);
   }
 
+  // Pro: optionally link the new note to other notes from the same notebook.
+  if (payload.autoRelate) {
+    const notebookName = mapping?.collectionName || null;
+    await autoRelateToSameNotebook(parent, payload.collectionId, notebookName);
+  }
+
   return {
     zoteroItemId: parent.id,
     zoteroItemKey: parent.key,
@@ -150,6 +178,8 @@ export async function importNotes(
  */
 function formatNoteContent(payload: ImportNotePayload): string {
   const header = `<h1>${escapeHtml(payload.noteTitle)}</h1>`;
+  const customHeader = payload.headerHtml ? `${payload.headerHtml}` : "";
+  const customFooter = payload.footerHtml ? `${payload.footerHtml}` : "";
 
   const meta: string[] = [];
   meta.push(`<strong>Source:</strong> NotebookLM`);
@@ -177,7 +207,7 @@ function formatNoteContent(payload: ImportNotePayload): string {
         : `<p>${escapeHtml(payload.noteContent)}</p>`)
     : `<p><em>Note imported from NotebookLM. Open the notebook to view full content.</em></p>`;
 
-  return `${header}${metaBlock}${separator}${body}`;
+  return `${customHeader}${header}${metaBlock}${separator}${body}${customFooter}`;
 }
 
 function escapeHtml(text: string): string {

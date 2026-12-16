@@ -1,0 +1,95 @@
+# NZBridge Privacy Policy
+
+Effective: 2026-12-16
+
+NZBridge consists of a free Zotero plugin and a browser extension. This policy
+describes what data each component handles.
+
+## Summary
+
+- **No analytics, tracking, or advertising.**
+- **No NZBridge-operated servers.** We do not collect or store your research
+  data, Zotero library, notebook contents, or notes.
+- The extension talks only to **Zotero on your computer** (`localhost:23119`)
+  and to **NotebookLM / Gemini Notebook** pages in your browser to perform
+  syncs you request.
+- **NZBridge Pro** license activation and periodic validation send your license
+  key, a device/instance name, and Lemon Squeezy's response metadata (such as
+  your email address) to **Lemon Squeezy** as described below.
+
+## Data handled locally
+
+### Zotero plugin
+
+The Zotero plugin runs a local HTTP server on `localhost:23119`. It exposes
+collections, items, tags, attachment metadata and file contents to the
+extension on your own machine, and imports notes/artifacts into Zotero when you
+ask. All data stays on your device and in your Zotero library (including
+Zotero Sync if you have enabled it).
+
+### Browser extension
+
+The extension stores settings and sync state (collection-notebook mappings,
+upload markers, cached extracted notes/artifacts, Pro settings, license status)
+in your browser's local extension storage (`chrome.storage.local`). It reads
+and interacts with NotebookLM / Gemini Notebook pages in your browser only when
+you trigger an action (sync, extract notes, export artifacts, relate notes,
+etc.). It sends files/notes/artifact metadata to the Zotero plugin on
+`localhost` and does not transmit them to any NZBridge server.
+
+## Lemon Squeezy (Pro licensing)
+
+If you purchase or activate NZBridge Pro, the extension communicates with the
+Lemon Squeezy License API (`https://api.lemonsqueezy.com`):
+
+- On activation: your license key and a device/instance name (for example
+  "NZBridge Pro (Windows)") are sent to activate the license and receive an
+  instance ID.
+- Periodically (at most once per 24 hours) and when you deactivate: your
+  license key and instance ID are sent to validate/deactivate the license.
+- The response stored locally may include your customer name, email address,
+  and license status.
+
+Purchases, billing, invoices, and tax are handled by Lemon Squeezy (a Stripe
+company) as merchant of record under the [Lemon Squeezy privacy
+policy](https://www.lemonsqueezy.com/privacy). We do not receive or store your
+payment card details.
+
+## Permissions
+
+The browser extension requests:
+
+- `activeTab`, `scripting`, `debugger` — to automate sync and artifact export on
+  NotebookLM / Gemini Notebook tabs you use.
+- `storage` — to save settings, sync mappings, and cached extraction results
+  locally.
+- `alarms` — to check mapped notebooks for new sources on a schedule when you
+  enable Pro auto-sync.
+- `http://localhost:23119/*` — to talk to the local Zotero plugin.
+- `https://notebook.google.com/*`, `https://notebooklm.google.com/*` — to work
+  with your notebooks.
+- `https://api.lemonsqueezy.com/*` — to activate and validate Pro licenses.
+
+## Data sharing
+
+We do not sell, rent, or share your data with third parties. Data is shared
+only with the services you choose to use: Zotero (locally), Google NotebookLM
+(your notebooks), and Lemon Squeezy (Pro billing/licensing). Your browser and
+Zotero may sync data according to your own settings.
+
+## Children's privacy
+
+NZBridge is not directed at children under 13 and we do not knowingly collect
+personal information from children.
+
+## Changes
+
+We may update this policy as the product evolves; the effective date will be
+revised and material changes will be noted in the extension's Pro/Updates
+information.
+
+## Contact
+
+For privacy questions, contact the author through the project repository
+(https://github.com/Rafael-Silva-Oliveira/NZBridge) or the support link on the
+extension's store listing.
