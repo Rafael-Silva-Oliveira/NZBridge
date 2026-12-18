@@ -50,6 +50,29 @@ export interface ImportNoteResult {
   zoteroItemKey: string;
 }
 
+function findExistingImportedNoteParent(
+  collection: Zotero.Collection,
+  payload: ImportNotePayload,
+): Zotero.Item | null {
+  const childItems = collection.getChildItems(false) as Zotero.Item[];
+  for (const item of childItems) {
+    if (!item || item.itemType === "note") continue;
+    const title = (item.getField("title") as string) || "";
+    if (title !== payload.noteTitle) continue;
+    const tags = item.getTags ? item.getTags() : [];
+    // Never touch artifact items — they are managed by artifactSyncer.
+    if (tags.some((t) => t.tag.startsWith("n2z-artifact"))) continue;
+    const isImported = tags.some(
+      (t) =>
+        t.tag === "NotebookLM" ||
+        t.tag === "n2z" ||
+        t.tag.startsWith("n2z-type:"),
+    );
+    if (isImported) return item;
+  }
+  return null;
+}
+
 /**
  * Imports a single note from NotebookLM into a Zotero collection.
  * Returns the created Zotero item info or null if it was a duplicate.
@@ -74,42 +97,90 @@ export async function importNote(
   // Format note content
   const formattedHtml = formatNoteContent(payload);
 
-  // Check if this note was previously imported — if so, update it
-  const alreadyImported = mapping?.importedNoteIds.includes(payload.noteExternalId);
-  if (alreadyImported) {
-    // Find the existing parent document in this collection by title match
-    const childItems = collection.getChildItems(false) as Zotero.Item[];
-    for (const item of childItems) {
-      if (item.itemType === "note") continue; // skip standalone notes
-      const title = (item.getField("title") as string) || "";
-      if (title === payload.noteTitle) {
-        // Update the child note attached to this parent
-        const noteIds = item.getNotes();
-        if (noteIds.length > 0) {
-          const childNote = Zotero.Items.get(noteIds[0]);
-          if (childNote) {
-            childNote.setNote(formattedHtml);
-            await childNote.saveTx();
-          }
-        } else {
-          // No child note exists, create one
-          const childNote = new Zotero.Item("note");
-          childNote.libraryID = collection.libraryID;
-          childNote.parentID = item.id;
-          childNote.setNote(formattedHtml);
-          await childNote.saveTx();
-        }
-        await applyCitationRelations(item, citationItems);
-        if (payload.autoRelate) {
-          await autoRelateBySharedReferences(item, payload.collectionId);
-        }
-        return {
-          zoteroItemId: item.id,
-          zoteroItemKey: item.key,
-        };
+  // Robust dedupe: always look for an existing imported note parent by title
+  // (not only when the mapping cache has the note ID), so re-imports update
+  // instead of creating duplicates even when no mapping exists yet.
+  const existingParent =
+    findExistingImportedNoteParent(collection, payload) ||
+    (mapping?.importedNoteIds.includes(payload.noteExternalId)
+      ? findExistingImportedNoteParent(collection, payload)
+      : null);
+  if (existingParent) {
+    const item = existingParent;
+    const noteIds = item.getNotes();
+    let updated = false;
+    let keptNoteId: number | null = null;
+    for (const nid of noteIds) {
+      const childNote = Zotero.Items.get(nid);
+      if (!childNote) continue;
+      const html =
+        (childNote.getNote ? childNote.getNote() : "") ||
+        (childNote.getField("note") as string) ||
+        "";
+      const isOurNote =
+        /Source:<\/strong>\s*NotebookLM|Source:\s*NotebookLM/i.test(html) &&
+        html.includes(`<h1>${escapeHtml(payload.noteTitle)}</h1>`);
+      if (!updated && isOurNote) {
+        childNote.setNote(formattedHtml);
+        await childNote.saveTx();
+        updated = true;
+        keptNoteId = nid;
       }
     }
-    // If we couldn't find the existing item, create a new one (fall through)
+    if (!updated) {
+      if (noteIds.length > 0) {
+        const childNote = Zotero.Items.get(noteIds[0]);
+        if (childNote) {
+          childNote.setNote(formattedHtml);
+          await childNote.saveTx();
+          updated = true;
+          keptNoteId = childNote.id;
+        }
+      } else {
+        const childNote = new Zotero.Item("note");
+        childNote.libraryID = collection.libraryID;
+        childNote.parentID = item.id;
+        childNote.setNote(formattedHtml);
+        await childNote.saveTx();
+      }
+    }
+    // Clean up duplicate child notes created by older versions (only notes
+    // carrying our own import signature + matching title are touched).
+    if (keptNoteId != null) {
+      const extraIds: number[] = [];
+      for (const nid of item.getNotes()) {
+        if (nid === keptNoteId) continue;
+        const n = Zotero.Items.get(nid);
+        const html =
+          (n && n.getNote ? n.getNote() : "") ||
+          (n?.getField ? (n.getField("note") as string) : "") ||
+          "";
+        if (
+          /Source:<\/strong>\s*NotebookLM|Source:\s*NotebookLM/i.test(html) &&
+          html.includes(`<h1>${escapeHtml(payload.noteTitle)}</h1>`)
+        ) {
+          extraIds.push(nid);
+        }
+      }
+      if (extraIds.length > 0) {
+        try {
+          await Zotero.Items.trashTx(extraIds);
+        } catch {
+          // best effort
+        }
+      }
+    }
+    await applyCitationRelations(item, citationItems);
+    if (mapping) {
+      addImportedNoteId(payload.collectionId, payload.noteExternalId);
+    }
+    if (payload.autoRelate) {
+      await autoRelateBySharedReferences(item, payload.collectionId);
+    }
+    return {
+      zoteroItemId: item.id,
+      zoteroItemKey: item.key,
+    };
   }
 
   // Create a parent item so the note has proper metadata (standalone notes

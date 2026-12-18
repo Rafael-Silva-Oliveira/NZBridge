@@ -261,42 +261,66 @@ export async function importArtifact(
     payload.fileName,
     extFromMime(payload.mimeType),
   );
-  const tempPath = PathUtils.join(
-    PathUtils.tempDir,
-    `nzbridge-${Date.now()}-${safeName}`,
-  );
-  const bytes = base64ToBytes(payload.base64);
-  await Zotero.File.putContentsAsync(
-    tempPath,
-    bytes.buffer.slice(bytes.byteOffset, bytes.byteOffset + bytes.byteLength) as ArrayBuffer,
-  );
-
-  // On overwrite, remove previous child attachments/notes of this item so we
-  // do not accumulate duplicates.
-  if (updated) {
-    const oldAtt = parent.getAttachments();
-    if (oldAtt.length) {
-      try {
-        await Zotero.Items.trashTx(oldAtt);
-      } catch {
-        // best effort
-      }
-    }
-  }
-
+  let tempPath = "";
   let attachment: Zotero.Item;
   try {
+    const tempDir =
+      (Zotero.getTempDirectory && Zotero.getTempDirectory().path) || "";
+    if (!tempDir) throw new Error("Could not resolve Zotero temp directory");
+    const sep = tempDir.includes("\\") ? "\\" : "/";
+    tempPath = `${tempDir}${sep}nzbridge-${Date.now()}-${safeName}`;
+    const bytes = base64ToBytes(payload.base64);
+    await Zotero.File.putContentsAsync(
+      tempPath,
+      bytes.buffer.slice(
+        bytes.byteOffset,
+        bytes.byteOffset + bytes.byteLength,
+      ) as ArrayBuffer,
+    );
+
+    // On overwrite, remove previous child attachments so we do not accumulate
+    // duplicates.
+    if (updated) {
+      const oldAtt = parent.getAttachments();
+      if (oldAtt.length) {
+        try {
+          await Zotero.Items.trashTx(oldAtt);
+        } catch {
+          // best effort
+        }
+      }
+    }
+
     attachment = await Zotero.Attachments.importFromFile({
-      file: tempPath,
+      file: Zotero.File.pathToFile
+        ? Zotero.File.pathToFile(tempPath)
+        : tempPath,
       parentItemID: parent.id,
       title: payload.title || safeName,
       contentType: payload.mimeType || undefined,
     });
+    if (!attachment || !attachment.id) {
+      throw new Error(
+        "Zotero did not create an attachment for this artifact file",
+      );
+    }
+  } catch (e: any) {
+    // Do not leave an orphan document item with no file behind.
+    if (!updated) {
+      try {
+        await Zotero.Items.trashTx([parent.id]);
+      } catch {
+        // best effort
+      }
+    }
+    throw new Error(`Could not save artifact file: ${e.message || e}`);
   } finally {
-    try {
-      await Zotero.File.removeIfExists(tempPath);
-    } catch {
-      // best effort cleanup
+    if (tempPath) {
+      try {
+        await Zotero.File.removeIfExists(tempPath);
+      } catch {
+        // best effort cleanup
+      }
     }
   }
 

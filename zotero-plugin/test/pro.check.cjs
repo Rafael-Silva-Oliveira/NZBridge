@@ -141,6 +141,7 @@ async function main() {
   };
   globalThis.Zotero = {
     Libraries: { userLibraryID: 1 },
+    getTempDirectory: () => ({ path: "/tmp" }),
     Prefs: {
       get: (key) => prefs[key],
       set: (key, value) => {
@@ -178,6 +179,7 @@ async function main() {
       },
     },
     File: {
+      pathToFile: (p) => p,
       putContentsAsync: async (p, data) => {
         written.set(p, new Uint8Array(data));
       },
