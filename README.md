@@ -282,7 +282,7 @@ Both components talk over `localhost:23119` (Zotero's built-in HTTP server). **N
 - `debugger` — Chrome DevTools Protocol for PDF/artifact upload and download automation
 - `storage` — Persist sync state, mappings, cached extractions and license status
 - `alarms` — Optional Pro scheduled auto-sync checks (every 30 minutes when a mapped notebook tab is open)
-- Host permissions: `http://localhost:23119/*` (local Zotero plugin), `https://notebook.google.com/*` and `https://notebooklm.google.com/*` (notebook pages), and `https://api.creem.io/*` and `https://test-api.creem.io/*` (Pro license activation/validation)
+- Host permissions: `http://localhost:23119/*` (local Zotero plugin), `https://notebook.google.com/*` and `https://notebooklm.google.com/*` (notebook pages), `https://*.scf.usercontent.goog/*` (Studio artifact viewer iframe), and `https://api.creem.io/*` and `https://test-api.creem.io/*` (Pro license activation/validation)
 
 See [PRIVACY.md](PRIVACY.md) for details on data handling and the Creem license API.
 

@@ -70,6 +70,9 @@ The browser extension requests:
 - `http://localhost:23119/*` — to talk to the local Zotero plugin.
 - `https://notebook.google.com/*`, `https://notebooklm.google.com/*` — to work
   with your notebooks.
+- `https://*.scf.usercontent.goog/*` — the NotebookLM Studio artifact viewer
+  iframe (e.g. Mind Map / Audio Overview app), used only to trigger downloads
+  of artifacts you choose to export.
 - `https://api.creem.io/*` (and `https://test-api.creem.io/*` for test mode) —
   to activate and validate Pro licenses.
 
