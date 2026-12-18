@@ -17,6 +17,7 @@ async function loadModules() {
         export * from "./src/modules/relate.ts";
         export * from "./src/modules/artifactSyncer.ts";
         export * from "./src/modules/mappingStore.ts";
+        export * from "./src/modules/noteSyncer.ts";
       `,
       resolveDir: path.join(__dirname, ".."),
       loader: "ts",
@@ -390,6 +391,40 @@ async function main() {
   console.log(
     "T8 ok — fallback associates artifact with notebook's synced Zotero sources",
   );
+
+  // T9: Pro note citations rewrite inline markers, append References, and
+  // relate the note parent to cited Zotero source items.
+  {
+    const noteRes = await mod.importNote({
+      collectionId: 10,
+      notebookId: "nb-1",
+      noteTitle: "Citation Note",
+      noteContent:
+        '<p>Cells interact <sup class="n2z-citation" data-n2z-cite="7,8">7,8</sup>.</p>',
+      noteType: "saved-note",
+      tags: [],
+      timestamp: new Date().toISOString(),
+      noteExternalId: "note-cite-1",
+      citations: [
+        { number: "7", sourceLabel: "Paper Source", zoteroItemKey: "SRC50" },
+        { number: "8", sourceLabel: "Missing source" },
+      ],
+    });
+    assert.ok(noteRes);
+    const noteParent = items.get(noteRes.zoteroItemId);
+    assert.strictEqual(noteParent.fields.title, "Citation Note");
+    assert.ok(noteParent.relatedItems.includes("SRC50"));
+    assert.ok(source.relatedItems.includes(noteParent.key));
+    const noteId = noteParent.getNotes()[0];
+    const noteItem = items.get(noteId);
+    const html = noteItem.fields.note || "";
+    assert.ok(html.includes("data-n2z-references"));
+    assert.ok(html.includes('href="zotero://select/library/items/SRC50"'));
+    assert.ok(html.includes("Paper Source"));
+    assert.ok(html.includes("Missing source"));
+    assert.ok(html.includes("<sup class=\"n2z-citation\">"));
+    console.log("T9 ok — note citations preserved, linked, referenced, and related");
+  }
 
   console.log("\nAll pro plugin checks passed.");
 }

@@ -4,7 +4,7 @@
  */
 
 import { addImportedNoteId, getMapping } from "./mappingStore";
-import { autoRelateToSameNotebook } from "./relate";
+import { autoRelateBySharedReferences } from "./relate";
 
 export interface ImportNotePayload {
   collectionId: number;
@@ -21,6 +21,17 @@ export interface ImportNotePayload {
   headerHtml?: string;
   footerHtml?: string;
   autoRelate?: boolean;
+  // Pro: NotebookLM inline citation map (number -> source/Zotero reference).
+  citations?: ImportNoteCitation[];
+  preserveCitations?: boolean;
+}
+
+export interface ImportNoteCitation {
+  number: string;
+  sourceLabel?: string;
+  zoteroItemKey?: string;
+  zoteroItemId?: number;
+  zoteroItemTitle?: string;
 }
 
 const ALLOWED_PARENT_ITEM_TYPES = new Set([
@@ -53,6 +64,13 @@ export async function importNote(
 
   const mapping = getMapping(payload.collectionId);
 
+  // Pro: resolve cited Zotero items (so inline citations/reference list can
+  // link to them and the note parent can be Related to them).
+  const citationItems = await resolveCitationItems(
+    payload.citations || [],
+    collection.libraryID as number,
+  );
+
   // Format note content
   const formattedHtml = formatNoteContent(payload);
 
@@ -80,6 +98,10 @@ export async function importNote(
           childNote.parentID = item.id;
           childNote.setNote(formattedHtml);
           await childNote.saveTx();
+        }
+        await applyCitationRelations(item, citationItems);
+        if (payload.autoRelate) {
+          await autoRelateBySharedReferences(item, payload.collectionId);
         }
         return {
           zoteroItemId: item.id,
@@ -147,10 +169,11 @@ export async function importNote(
     addImportedNoteId(payload.collectionId, payload.noteExternalId);
   }
 
-  // Pro: optionally link the new note to other notes from the same notebook.
+  // Pro: relate the note to its cited Zotero references, then optionally
+  // auto-relate to other notes that share those same references.
+  await applyCitationRelations(parent, citationItems);
   if (payload.autoRelate) {
-    const notebookName = mapping?.collectionName || null;
-    await autoRelateToSameNotebook(parent, payload.collectionId, notebookName);
+    await autoRelateBySharedReferences(parent, payload.collectionId);
   }
 
   return {
@@ -201,13 +224,130 @@ function formatNoteContent(payload: ImportNotePayload): string {
 
   // The content from NotebookLM extraction is a card summary.
   // Full note content requires opening each note individually.
-  const body = payload.noteContent
+  let body = payload.noteContent
     ? (payload.noteContent.startsWith("<")
         ? payload.noteContent
         : `<p>${escapeHtml(payload.noteContent)}</p>`)
     : `<p><em>Note imported from NotebookLM. Open the notebook to view full content.</em></p>`;
 
+  // Pro citations: rewrite inline `<sup data-n2z-cite="7,8">` markers into
+  // linked `[7,8]` superscripts and append a References list at the bottom.
+  if (payload.citations && payload.citations.length > 0) {
+    body = rewriteCitationMarkers(body, payload.citations);
+    body += buildReferencesHtml(payload.citations);
+  }
+
   return `${customHeader}${header}${metaBlock}${separator}${body}${customFooter}`;
+}
+
+async function resolveCitationItems(
+  citations: ImportNoteCitation[],
+  libraryID: number,
+): Promise<Map<string, Zotero.Item>> {
+  const map = new Map<string, Zotero.Item>();
+  for (const cite of citations || []) {
+    const number = String(cite.number || "").trim();
+    if (!/^\d{1,4}$/.test(number)) continue;
+    let item: Zotero.Item | null = null;
+    try {
+      if (cite.zoteroItemId) {
+        item = await Zotero.Items.getAsync(cite.zoteroItemId);
+      }
+      if (!item && cite.zoteroItemKey) {
+        item = (await Zotero.Items.getByLibraryAndKeyAsync(
+          libraryID,
+          cite.zoteroItemKey,
+        )) as Zotero.Item | null;
+      }
+    } catch {
+      item = null;
+    }
+    if (!item || item.id === 0 || item.libraryID !== libraryID) continue;
+    cite.zoteroItemId = item.id;
+    cite.zoteroItemKey = item.key;
+    const title = (item.getField("title") as string) || "";
+    if (title) cite.zoteroItemTitle = title;
+    map.set(number, item);
+  }
+  return map;
+}
+
+async function applyCitationRelations(
+  parent: Zotero.Item,
+  citationItems: Map<string, Zotero.Item>,
+): Promise<void> {
+  if (!citationItems || citationItems.size === 0) return;
+  let changed = false;
+  for (const item of citationItems.values()) {
+    if (!item || item.id === parent.id) continue;
+    if (item.libraryID !== parent.libraryID) continue;
+    try {
+      parent.addRelatedItem(item);
+      item.addRelatedItem(parent);
+      await item.saveTx();
+      changed = true;
+    } catch {
+      // best effort per relation
+    }
+  }
+  if (changed) {
+    try {
+      await parent.saveTx();
+    } catch {
+      // ignore
+    }
+  }
+}
+
+function rewriteCitationMarkers(
+  html: string,
+  citations: ImportNoteCitation[],
+): string {
+  const byNumber = new Map<string, ImportNoteCitation>();
+  for (const c of citations || []) {
+    byNumber.set(String(c.number), c);
+  }
+  return html.replace(
+    /<sup\b[^>]*data-n2z-cite=["']([^"']+)["'][^>]*>[\s\S]*?<\/sup>/gi,
+    (_match, numsAttr: string) => {
+      const nums = String(numsAttr)
+        .split(",")
+        .map((s) => s.trim())
+        .filter(Boolean);
+      const rendered = nums
+        .map((num) => {
+          const cite = byNumber.get(num);
+          if (cite?.zoteroItemKey) {
+            return `<a href="zotero://select/library/items/${escapeHtml(cite.zoteroItemKey)}" title="${escapeHtml(cite.zoteroItemTitle || cite.sourceLabel || "Source " + num)}">${escapeHtml(num)}</a>`;
+          }
+          if (cite?.sourceLabel) {
+            return `<span title="${escapeHtml(cite.sourceLabel)}">${escapeHtml(num)}</span>`;
+          }
+          return escapeHtml(num);
+        })
+        .join(",");
+      return `<sup class="n2z-citation">[${rendered}]</sup>`;
+    },
+  );
+}
+
+function buildReferencesHtml(citations: ImportNoteCitation[]): string {
+  const sorted = [...(citations || [])]
+    .filter((c) => /^\d{1,4}$/.test(String(c.number || "")))
+    .sort((a, b) => Number(a.number) - Number(b.number));
+  if (sorted.length === 0) return "";
+  const rows = sorted
+    .map((cite) => {
+      const label = escapeHtml(
+        cite.zoteroItemTitle || cite.sourceLabel || `Source ${cite.number}`,
+      );
+      const text = cite.zoteroItemKey
+        ? `<a href="zotero://select/library/items/${escapeHtml(cite.zoteroItemKey)}">${label}</a>`
+        : label;
+      return `<li value="${escapeHtml(String(cite.number))}">[${escapeHtml(String(cite.number))}] ${text}</li>`;
+    })
+    .join("");
+  return `<div class="n2z-references" data-n2z-references="1" style="margin-top: 1.5em; border-top: 1px solid #ddd; padding-top: 0.5em;"><h3>References</h3><ul>${rows}</ul></div>`;
 }
 
 function escapeHtml(text: string): string {

@@ -224,3 +224,57 @@ export async function autoRelateToSameNotebook(
     // non-fatal
   }
 }
+
+/**
+ * Auto-relates a newly imported note to other NotebookLM-imported items that
+ * share at least one cited source reference (a Related link to a non-imported
+ * Zotero source item). This is conservative/accurate: it never links notes
+ * merely because they come from the same notebook.
+ */
+export async function autoRelateBySharedReferences(
+  parent: Zotero.Item,
+  collectionId: number,
+): Promise<void> {
+  if (!parent?.id) return;
+  try {
+    const collection = Zotero.Collections.get(collectionId);
+    if (!collection) return;
+    const parentRefs = new Set(parent.relatedItems || []);
+    if (parentRefs.size === 0) return;
+    const candidates = collection.getChildItems(false) as Zotero.Item[];
+    const imported = [];
+    for (const item of candidates) {
+      if (!item || item.id === parent.id || item.itemType === "note") continue;
+      const tags = item.getTags ? item.getTags() : [];
+      const isImported = tags.some(
+        (t) =>
+          t.tag.startsWith("n2z-type:") || t.tag.startsWith("n2z-artifact:"),
+      );
+      if (isImported) imported.push(item);
+    }
+    const importedKeys = new Set(imported.map((i) => i.key));
+    // Shared cited-source keys (exclude links between imported notes/artifacts
+    // themselves — only shared external source references count).
+    const parentSourceRefs = [...parentRefs].filter(
+      (k) => !importedKeys.has(k) && k !== parent.key,
+    );
+    if (parentSourceRefs.length === 0) return;
+    for (const item of imported) {
+      if (item.id === parent.id) continue;
+      const refs = Array.isArray(item.relatedItems) ? item.relatedItems : [];
+      const shared = refs.some(
+        (k) =>
+          parentSourceRefs.includes(k) &&
+          k !== item.key &&
+          k !== parent.key,
+      );
+      if (!shared) continue;
+      parent.addRelatedItem(item);
+      item.addRelatedItem(parent);
+      await item.saveTx();
+    }
+    await parent.saveTx();
+  } catch {
+    // non-fatal
+  }
+}

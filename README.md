@@ -65,9 +65,10 @@ The **Zotero plugin is free and open source** (AGPL-3.0-or-later). The **browser
 - **Studio Artifacts → Zotero** — Export Audio/Video Overviews, slide decks (**PDF or PPTX**), infographics, mind maps, flashcards and other downloadable Studio outputs into Zotero as document items with the file attached
 - **Reference associations** — Each exported artifact gets a “Sources referenced” note and Zotero **Related** links to the references used to generate it (clickable in both directions in Zotero)
 - **All-at-once uploads** — All selected files upload together (no 4-file batch cap) with a scrollable per-file progress list and individual progress bars; automatically falls back to smaller size-aware batches if a mega-drop fails
-- **Relate notes across notebooks** — Link notes and artifacts across different notebooks as Zotero Related items, with suggestions based on shared notebooks/tags/titles and one-click Link/Unlink
+- **Citation mapping & linked references** — Pro note imports keep NotebookLM’s inline citation numbers, turn them into clickable Zotero links, append a “References” list at the bottom of the note, and automatically relate the note to the exact Zotero sources it cites
+- **Relate notes across notebooks** — Link notes and artifacts across different notebooks as Zotero Related items; suggestions are based primarily on **shared cited references**, plus shared custom tags / similar titles (same notebook alone is only a weak hint), with one-click Link/Unlink and the reason shown for each suggestion
 - **Sync history & retry** — See recent sync runs and retry only the failed items
-- **Customization** — Default note tags, parent item type, note header/footer HTML, and optional auto-relate for notes from the same notebook
+- **Customization** — Default note tags, parent item type, note header/footer HTML, and optional auto-relate for notes that share cited references
 - **Scheduled checks** — Optional Pro auto-sync check every 30 minutes when a mapped notebook tab is open
 - **Built-in Pro guide** — A Pro tab in the popup explains every feature and manages your license and subscription
 
@@ -232,7 +233,19 @@ Export NotebookLM's generated Studio outputs into your Zotero library with the f
 2. Search or scroll the imported notes/artifacts list and click two items to select them
 3. Click **Link as Related** (or use a **Suggested related notes** entry) — Zotero's **Related** tab on both items now shows the link
 4. Use **Unlink** next to an existing link to remove it
-5. Enable **Auto-relate new notes to other notes from the same notebook** in **Pro → Pro Settings** if you want new imports linked automatically
+5. Enable **Auto-relate new notes to other notes that share cited references** in **Pro → Pro Settings** if you want new imports linked automatically (same-notebook alone does not auto-link)
+
+### Pro: Citation Numbers → Linked References & Exact Source Relations
+
+When Pro users import saved notes from NotebookLM:
+
+1. Inline citation numbers (e.g. `7`, `7,8`) are preserved instead of flattened to plain text.
+2. The citation chip’s source label is matched against the notebook’s Zotero-synced source records, so each number maps to a specific Zotero item when possible.
+3. The note body shows linked citations (`[7]`, `[8]`), and a **References** list is appended at the bottom with each number mapped to its source (with `zotero://` links when matched).
+4. The note’s parent item is automatically **Related** to the cited Zotero source items (visible in Zotero’s Related tab on both sides).
+5. Relate suggestions prefer notes that share cited source references; same notebook alone never triggers a suggestion or auto-link.
+
+Free users keep the previous behaviour: citation chips are converted to readable `(7,8)` text with no reference mapping or automatic relations.
 
 ### NZBridge Pro Subscription
 
