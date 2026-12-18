@@ -295,10 +295,16 @@ function formatNoteContent(payload: ImportNotePayload): string {
 
   // The content from NotebookLM extraction is a card summary.
   // Full note content requires opening each note individually.
-  let body = payload.noteContent
-    ? (payload.noteContent.startsWith("<")
-        ? payload.noteContent
-        : `<p>${escapeHtml(payload.noteContent)}</p>`)
+  const content = payload.noteContent || "";
+  const looksLikeHtml =
+    content.startsWith("<") ||
+    /<(p|div|br|strong|b|em|i|u|span|sup|sub|ul|ol|li|h[1-6]|a|table|tr|td|th)\b[^>]*>/i.test(
+      content,
+    );
+  let body = content
+    ? looksLikeHtml
+      ? content
+      : `<p>${escapeHtml(content)}</p>`
     : `<p><em>Note imported from NotebookLM. Open the notebook to view full content.</em></p>`;
 
   // Pro citations: rewrite inline `<sup data-n2z-cite="7,8">` markers into
