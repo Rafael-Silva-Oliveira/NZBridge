@@ -236,14 +236,14 @@ Export NotebookLM's generated Studio outputs into your Zotero library with the f
 
 ### NZBridge Pro Subscription
 
-NZBridge Pro is a single subscription at **€1.99/month**, billed by **Lemon Squeezy** (a Stripe company acting as merchant of record, handling VAT/receipts).
+NZBridge Pro is a single subscription at **€1.99/month**, billed by **Creem** (merchant of record handling VAT/receipts).
 
 1. Open the **Pro** tab and click **Upgrade to Pro** — checkout opens in a new tab
 2. After purchase, copy the license key from your receipt/confirmation page or email
 3. Paste the key into **License key** and click **Activate** — Pro features unlock immediately
-4. Use **Manage subscription** to retrieve/manage billing, or **Deactivate this device** to release this browser profile's activation
+4. Use **Manage subscription** to open the Creem Customer Portal, or **Deactivate this device** to release this browser profile's activation
 
-Validation runs when needed (at most once per 24 hours) with a 7-day offline grace period. Your free features continue to work without a subscription. See [PRIVACY.md](PRIVACY.md) for what license data is sent to Lemon Squeezy.
+Validation runs when needed (at most once per 24 hours) with a 7-day offline grace period. Your free features continue to work without a subscription. See [PRIVACY.md](PRIVACY.md) for what license data is sent to Creem.
 
 ### Managing Mappings
 
@@ -259,7 +259,7 @@ The **More** tab shows all collection-notebook links that NZBridge has created. 
 | **Zotero Plugin** | Zotero 7+ plugin (TypeScript) | Free/open-source HTTP server exposing collections, files, artifact/note import and item-relation APIs |
 | **Browser Extension** | Chrome/Edge MV3 extension (proprietary, store-distributed) | UI popup + background service worker that orchestrates sync, artifact export and relations via DOM scripting |
 
-Both components talk over `localhost:23119` (Zotero's built-in HTTP server). **NZBridge Pro** licensing is handled in the extension via the Lemon Squeezy License API; the Zotero plugin remains free and does not enforce Pro gates.
+Both components talk over `localhost:23119` (Zotero's built-in HTTP server). **NZBridge Pro** licensing is handled in the extension via the Creem Client License API; the Zotero plugin remains free and does not enforce Pro gates.
 
 ## Permissions
 
@@ -269,9 +269,9 @@ Both components talk over `localhost:23119` (Zotero's built-in HTTP server). **N
 - `debugger` — Chrome DevTools Protocol for PDF/artifact upload and download automation
 - `storage` — Persist sync state, mappings, cached extractions and license status
 - `alarms` — Optional Pro scheduled auto-sync checks (every 30 minutes when a mapped notebook tab is open)
-- Host permissions: `http://localhost:23119/*` (local Zotero plugin), `https://notebook.google.com/*` and `https://notebooklm.google.com/*` (notebook pages), and `https://api.lemonsqueezy.com/*` (Pro license activation/validation)
+- Host permissions: `http://localhost:23119/*` (local Zotero plugin), `https://notebook.google.com/*` and `https://notebooklm.google.com/*` (notebook pages), and `https://api.creem.io/*` and `https://test-api.creem.io/*` (Pro license activation/validation)
 
-See [PRIVACY.md](PRIVACY.md) for details on data handling and the Lemon Squeezy license API.
+See [PRIVACY.md](PRIVACY.md) for details on data handling and the Creem license API.
 
 ### Zotero Plugin
 - Runs an HTTP server on `localhost:23119` (Zotero's built-in connector port)
