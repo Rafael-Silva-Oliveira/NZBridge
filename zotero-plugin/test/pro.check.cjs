@@ -135,6 +135,13 @@ async function main() {
   globalThis.addon = {
     data: { config: { prefsPrefix: "extensions.zotero.n2z" } },
   };
+  globalThis.IOUtils = {
+    write: async (p, data) => {
+      written.set(p, new Uint8Array(data));
+    },
+    exists: async (p) => written.has(p),
+    read: async (p) => written.get(p) || new Uint8Array(),
+  };
   globalThis.PathUtils = {
     tempDir: "/tmp",
     join: (...parts) => parts.join("/"),

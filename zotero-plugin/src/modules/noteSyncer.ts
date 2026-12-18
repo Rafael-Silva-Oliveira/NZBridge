@@ -413,15 +413,56 @@ function buildReferencesHtml(citations: ImportNoteCitation[]): string {
     .filter((c) => /^\d{1,4}$/.test(String(c.number || "")))
     .sort((a, b) => Number(a.number) - Number(b.number));
   if (sorted.length === 0) return "";
-  const rows = sorted
-    .map((cite) => {
-      const label = escapeHtml(
-        cite.zoteroItemTitle || cite.sourceLabel || `Source ${cite.number}`,
-      );
-      const text = cite.zoteroItemKey
-        ? `<a href="zotero://select/library/items/${escapeHtml(cite.zoteroItemKey)}">${label}</a>`
+
+  // Group citation numbers that point to the same source: one reference entry
+  // with e.g. [1,2,3] instead of duplicating the source line.
+  const groups: Array<{
+    key: string;
+    numbers: string[];
+    label: string;
+    zoteroItemKey?: string;
+  }> = [];
+  const norm = (s: string) =>
+    String(s || "")
+      .toLowerCase()
+      .replace(/[^a-z0-9]+/g, " ")
+      .trim();
+  for (const cite of sorted) {
+    const num = String(cite.number);
+    const label = cite.zoteroItemTitle || cite.sourceLabel || `Source ${num}`;
+    const key = cite.zoteroItemKey
+      ? `key:${cite.zoteroItemKey}`
+      : `label:${norm(label) || `source-${num}`}`;
+    let group = groups.find((g) => g.key === key);
+    if (!group) {
+      group = {
+        key,
+        numbers: [],
+        label,
+        zoteroItemKey: cite.zoteroItemKey,
+      };
+      groups.push(group);
+    } else if (
+      !group.zoteroItemKey &&
+      cite.zoteroItemKey
+    ) {
+      group.zoteroItemKey = cite.zoteroItemKey;
+    }
+    if (!group.numbers.includes(num)) group.numbers.push(num);
+  }
+
+  const rows = groups
+    .sort((a, b) => Number(a.numbers[0]) - Number(b.numbers[0]))
+    .map((g) => {
+      const nums = g.numbers
+        .sort((a, b) => Number(a) - Number(b))
+        .map((n) => `[${escapeHtml(n)}]`)
+        .join(", ");
+      const label = escapeHtml(g.label);
+      const text = g.zoteroItemKey
+        ? `<a href="zotero://select/library/items/${escapeHtml(g.zoteroItemKey)}">${label}</a>`
         : label;
-      return `<li value="${escapeHtml(String(cite.number))}">[${escapeHtml(String(cite.number))}] ${text}</li>`;
+      return `<li>${nums} ${text}</li>`;
     })
     .join("");
   return `<div class="n2z-references" data-n2z-references="1" style="margin-top: 1.5em; border-top: 1px solid #ddd; padding-top: 0.5em;"><h3>References</h3><ul>${rows}</ul></div>`;

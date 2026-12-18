@@ -270,13 +270,11 @@ export async function importArtifact(
     const sep = tempDir.includes("\\") ? "\\" : "/";
     tempPath = `${tempDir}${sep}nzbridge-${Date.now()}-${safeName}`;
     const bytes = base64ToBytes(payload.base64);
-    await Zotero.File.putContentsAsync(
-      tempPath,
-      bytes.buffer.slice(
-        bytes.byteOffset,
-        bytes.byteOffset + bytes.byteLength,
-      ) as ArrayBuffer,
-    );
+    await IOUtils.write(tempPath, bytes);
+    const exists = await IOUtils.exists(tempPath);
+    if (!exists) {
+      throw new Error("Temp file was not written for the artifact");
+    }
 
     // On overwrite, remove previous child attachments so we do not accumulate
     // duplicates.
@@ -292,9 +290,7 @@ export async function importArtifact(
     }
 
     attachment = await Zotero.Attachments.importFromFile({
-      file: Zotero.File.pathToFile
-        ? Zotero.File.pathToFile(tempPath)
-        : tempPath,
+      file: tempPath,
       parentItemID: parent.id,
       title: payload.title || safeName,
       contentType: payload.mimeType || undefined,
