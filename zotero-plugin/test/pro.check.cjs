@@ -435,6 +435,45 @@ async function main() {
     console.log("T9 ok — note citations preserved, linked, referenced, and related");
   }
 
+  // T10: messy NotebookLM Angular DOM is normalized into clean semantic HTML.
+  {
+    const messy = `
+      <div><div><div></div><div><ul>
+        <div><p><!----><span>Intro paragraph with <b>bold</b> and MHC-I&lt;sup&gt;</span><span>low/neg</span><span>&lt;/sup&gt;.</span></p></div>
+        <div><p><div><span>1. Section Heading</span></div></p></div>
+        <div><p><li><b>First bullet</b></li></p></div>
+        <ul><div><p><li>Nested bullet</li></p></div></ul>
+      </ul></div></div>
+      <div><span>Saved responses are view only</span></div></div>
+    `;
+    const formattedRes = await mod.importNote({
+      collectionId: 10,
+      notebookId: "nb-1",
+      noteTitle: "Formatted Note",
+      noteContent: messy,
+      noteType: "saved-note",
+      tags: [],
+      timestamp: new Date().toISOString(),
+      noteExternalId: "note-fmt-1",
+    });
+    assert.ok(formattedRes);
+    const parent = items.get(formattedRes.zoteroItemId);
+    const note = items.get(parent.getNotes()[0]);
+    const html = note.fields.note || "";
+    assert.ok(
+      html.includes(
+        "<p>Intro paragraph with <strong>bold</strong> and MHC-I<sup>low/neg</sup>.</p>",
+      ),
+      html,
+    );
+    assert.ok(html.includes("<h3>1. Section Heading</h3>"), html);
+    assert.ok(/<ul>\s*<li><strong>First bullet<\/strong>/.test(html), html);
+    assert.ok(html.includes("<li>Nested bullet</li>"), html);
+    assert.ok(!/<p[^>]*>\s*<li/i.test(html), "no li wrapped in p");
+    assert.ok(!/<!---->|Saved responses are view only/.test(html), "chrome removed");
+    console.log("T10 ok — note HTML normalized (lists, wrappers, headings, chrome)");
+  }
+
   console.log("\nAll pro plugin checks passed.");
 }
 
