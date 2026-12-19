@@ -50,27 +50,122 @@ export interface ImportNoteResult {
   zoteroItemKey: string;
 }
 
-function findExistingImportedNoteParent(
+function isOurImportedNoteHtml(html: string): boolean {
+  return /Source:\s*(<\/strong>\s*)?NotebookLM/i.test(html || "");
+}
+
+function importedNoteParentMatches(
+  item: Zotero.Item | null | undefined,
+  title: string,
+): boolean {
+  if (!item) return false;
+  if (item.itemType === "note" || String(item.itemType).startsWith("attachment")) return false;
+  const itemTitle = ((item.getField("title") as string) || "").trim();
+  if (itemTitle !== title.trim()) return false;
+  const tags = item.getTags ? item.getTags() : [];
+  // Never touch artifact items — they are managed by artifactSyncer.
+  if (tags.some((t) => t.tag.startsWith("n2z-artifact"))) return false;
+  return tags.some(
+    (t) =>
+      t.tag === "NotebookLM" ||
+      t.tag === "n2z" ||
+      t.tag === "NZBridge" ||
+      t.tag.startsWith("n2z-type:"),
+  );
+}
+
+function rowValue(row: any, col: string): any {
+  if (!row) return undefined;
+  return row[col] !== undefined ? row[col] : row[0];
+}
+
+async function listExistingNoteParents(
   collection: Zotero.Collection,
   payload: ImportNotePayload,
-): Zotero.Item | null {
-  const childItems = collection.getChildItems(false) as Zotero.Item[];
-  for (const item of childItems) {
-    if (!item || item.itemType === "note") continue;
-    const title = (item.getField("title") as string) || "";
-    if (title !== payload.noteTitle) continue;
-    const tags = item.getTags ? item.getTags() : [];
-    // Never touch artifact items — they are managed by artifactSyncer.
-    if (tags.some((t) => t.tag.startsWith("n2z-artifact"))) continue;
-    const isImported = tags.some(
-      (t) =>
-        t.tag === "NotebookLM" ||
-        t.tag === "n2z" ||
-        t.tag.startsWith("n2z-type:"),
-    );
-    if (isImported) return item;
+): Promise<Zotero.Item[]> {
+  const found = new Map<number, Zotero.Item>();
+  try {
+    const childItems = (collection.getChildItems(false) as Zotero.Item[]) || [];
+    for (const item of childItems) {
+      if (importedNoteParentMatches(item, payload.noteTitle)) {
+        found.set(item.id, item);
+      }
+    }
+  } catch {
+    // ignore
   }
-  return null;
+  // Library-wide DB lookup: catches items whose collection membership was
+  // lost/recreated or whose tags changed casing.
+  try {
+    const db = (Zotero as any).DB;
+    if (db && typeof db.queryAsync === "function") {
+      const rows = await db.queryAsync(
+        `SELECT i.itemID FROM items i
+         JOIN itemData d ON d.itemID = i.itemID
+         JOIN fields f ON f.fieldID = d.fieldID AND f.fieldName = 'title'
+         JOIN itemDataValues v ON v.valueID = d.valueID
+         JOIN itemTypes it ON it.itemTypeID = i.itemTypeID
+         WHERE i.libraryID = ? AND v.value = ?
+           AND it.typeName NOT IN ('note', 'attachment')
+           AND i.itemID NOT IN (SELECT itemID FROM deletedItems)`,
+        [collection.libraryID, payload.noteTitle],
+      );
+      for (const row of rows || []) {
+        const id = Number(rowValue(row, "itemID"));
+        if (!id || found.has(id)) continue;
+        const it = Zotero.Items.getAsync
+          ? await Zotero.Items.getAsync(id)
+          : Zotero.Items.get(id);
+        if (importedNoteParentMatches(it as Zotero.Item, payload.noteTitle)) {
+          found.set(id, it as Zotero.Item);
+        }
+      }
+    }
+  } catch {
+    // ignore
+  }
+  return Array.from(found.values()).sort((a, b) => a.id - b.id);
+}
+
+async function freshChildNoteIds(item: Zotero.Item): Promise<number[]> {
+  try {
+    const db = (Zotero as any).DB;
+    if (db && typeof db.queryAsync === "function") {
+      const rows = await db.queryAsync(
+        `SELECT itemID FROM itemNotes WHERE parentItemID = ?
+           AND itemID NOT IN (SELECT itemID FROM deletedItems)`,
+        [item.id],
+      );
+      if (rows) {
+        return (rows as any[])
+          .map((r) => Number(rowValue(r, "itemID")))
+          .filter((n) => Number.isFinite(n) && n > 0);
+      }
+    }
+  } catch {
+    // fall back to cached note IDs
+  }
+  try {
+    return (item.getNotes() || []).map(Number).filter((n) => n > 0);
+  } catch {
+    return [];
+  }
+}
+
+async function getNoteHtml(noteId: number): Promise<string> {
+  try {
+    const item = Zotero.Items.getAsync
+      ? await Zotero.Items.getAsync(noteId)
+      : Zotero.Items.get(noteId);
+    if (!item) return "";
+    return (
+      (item.getNote ? (item.getNote() as string) : "") ||
+      (item.getField ? ((item.getField("note") as string) || "") : "") ||
+      ""
+    );
+  } catch {
+    return "";
+  }
 }
 
 /**
@@ -100,36 +195,39 @@ export async function importNote(
   // Robust dedupe: always look for an existing imported note parent by title
   // (not only when the mapping cache has the note ID), so re-imports update
   // instead of creating duplicates even when no mapping exists yet.
-  const existingParent =
-    findExistingImportedNoteParent(collection, payload) ||
-    (mapping?.importedNoteIds.includes(payload.noteExternalId)
-      ? findExistingImportedNoteParent(collection, payload)
-      : null);
+  const matchingParents = await listExistingNoteParents(collection, payload);
+  const existingParent = matchingParents[0] || null;
   if (existingParent) {
     const item = existingParent;
-    const noteIds = item.getNotes();
+    try {
+      const cols = item.getCollections ? item.getCollections() : [];
+      if (!cols.includes(collection.id)) {
+        item.addToCollection(collection.id);
+        await item.saveTx();
+      }
+    } catch {
+      // ignore
+    }
+    const noteIds = await freshChildNoteIds(item);
     let updated = false;
     let keptNoteId: number | null = null;
     for (const nid of noteIds) {
-      const childNote = Zotero.Items.get(nid);
-      if (!childNote) continue;
-      const html =
-        (childNote.getNote ? childNote.getNote() : "") ||
-        (childNote.getField("note") as string) ||
-        "";
-      const isOurNote =
-        /Source:<\/strong>\s*NotebookLM|Source:\s*NotebookLM/i.test(html) &&
-        html.includes(`<h1>${escapeHtml(payload.noteTitle)}</h1>`);
+      const html = await getNoteHtml(nid);
+      const isOurNote = isOurImportedNoteHtml(html);
       if (!updated && isOurNote) {
-        childNote.setNote(formattedHtml);
-        await childNote.saveTx();
-        updated = true;
-        keptNoteId = nid;
+        const childNote = await Zotero.Items.getAsync(nid);
+        if (childNote) {
+          childNote.setNote(formattedHtml);
+          await childNote.saveTx();
+          updated = true;
+          keptNoteId = nid;
+          break;
+        }
       }
     }
     if (!updated) {
       if (noteIds.length > 0) {
-        const childNote = Zotero.Items.get(noteIds[0]);
+        const childNote = await Zotero.Items.getAsync(noteIds[0]);
         if (childNote) {
           childNote.setNote(formattedHtml);
           await childNote.saveTx();
@@ -142,32 +240,37 @@ export async function importNote(
         childNote.parentID = item.id;
         childNote.setNote(formattedHtml);
         await childNote.saveTx();
+        keptNoteId = childNote.id;
       }
     }
     // Clean up duplicate child notes created by older versions (only notes
-    // carrying our own import signature + matching title are touched).
-    if (keptNoteId != null) {
-      const extraIds: number[] = [];
-      for (const nid of item.getNotes()) {
-        if (nid === keptNoteId) continue;
-        const n = Zotero.Items.get(nid);
-        const html =
-          (n && n.getNote ? n.getNote() : "") ||
-          (n?.getField ? (n.getField("note") as string) : "") ||
-          "";
-        if (
-          /Source:<\/strong>\s*NotebookLM|Source:\s*NotebookLM/i.test(html) &&
-          html.includes(`<h1>${escapeHtml(payload.noteTitle)}</h1>`)
-        ) {
-          extraIds.push(nid);
-        }
+    // carrying our own import signature are touched).
+    const extraIds: number[] = [];
+    for (const nid of noteIds) {
+      if (nid === keptNoteId) continue;
+      const html = await getNoteHtml(nid);
+      if (isOurImportedNoteHtml(html)) extraIds.push(nid);
+    }
+    if (extraIds.length > 0) {
+      try {
+        await Zotero.Items.trashTx(extraIds);
+      } catch {
+        // best effort
       }
-      if (extraIds.length > 0) {
-        try {
-          await Zotero.Items.trashTx(extraIds);
-        } catch {
-          // best effort
+    }
+    // Clean up duplicate parent documents for the same imported note (e.g.
+    // created by older plugin versions or merged duplicates).
+    for (const extraParent of matchingParents.slice(1)) {
+      try {
+        const extraNotes = await freshChildNoteIds(extraParent);
+        const trashNotes: number[] = [];
+        for (const enid of extraNotes) {
+          if (isOurImportedNoteHtml(await getNoteHtml(enid))) trashNotes.push(enid);
         }
+        if (trashNotes.length) await Zotero.Items.trashTx(trashNotes);
+        await Zotero.Items.trashTx([extraParent.id]);
+      } catch {
+        // best effort
       }
     }
     await applyCitationRelations(item, citationItems);

@@ -196,6 +196,100 @@ async function resolveRelatedItems(
   return { items, refs };
 }
 
+function artifactRowValue(row: any, col: string): any {
+  if (!row) return undefined;
+  return row[col] !== undefined ? row[col] : row[0];
+}
+
+function artifactParentMatches(
+  item: Zotero.Item | null | undefined,
+  title: string,
+  idTag: string,
+  typeTag: string,
+): boolean {
+  if (!item) return false;
+  if (item.itemType === "note" || String(item.itemType).startsWith("attachment")) return false;
+  const tags = item.getTags ? item.getTags() : [];
+  if (tags.some((t) => t.tag === idTag)) return true;
+  if (tags.some((t) => t.tag === typeTag)) {
+    const itemTitle = ((item.getField("title") as string) || "").trim();
+    return itemTitle === title.trim();
+  }
+  return false;
+}
+
+async function listExistingArtifactParents(
+  collection: Zotero.Collection,
+  title: string,
+  idTag: string,
+  typeTag: string,
+): Promise<Zotero.Item[]> {
+  const found = new Map<number, Zotero.Item>();
+  try {
+    for (const item of (collection.getChildItems(false) as Zotero.Item[]) || []) {
+      if (artifactParentMatches(item, title, idTag, typeTag)) {
+        found.set(item.id, item);
+      }
+    }
+  } catch {
+    // ignore
+  }
+  try {
+    const db = (Zotero as any).DB;
+    if (db && typeof db.queryAsync === "function") {
+      const rows = await db.queryAsync(
+        `SELECT i.itemID FROM items i
+         JOIN itemData d ON d.itemID = i.itemID
+         JOIN fields f ON f.fieldID = d.fieldID AND f.fieldName = 'title'
+         JOIN itemDataValues v ON v.valueID = d.valueID
+         JOIN itemTypes it ON it.itemTypeID = i.itemTypeID
+         WHERE i.libraryID = ? AND v.value = ?
+           AND it.typeName NOT IN ('note', 'attachment')
+           AND i.itemID NOT IN (SELECT itemID FROM deletedItems)`,
+        [collection.libraryID, title],
+      );
+      for (const row of rows || []) {
+        const id = Number(artifactRowValue(row, "itemID"));
+        if (!id || found.has(id)) continue;
+        const it = (await Zotero.Items.getAsync(id)) as Zotero.Item;
+        if (artifactParentMatches(it, title, idTag, typeTag)) found.set(id, it);
+      }
+    }
+  } catch {
+    // ignore
+  }
+  return Array.from(found.values()).sort((a, b) => a.id - b.id);
+}
+
+async function freshArtifactNoteIds(item: Zotero.Item): Promise<number[]> {
+  try {
+    const db = (Zotero as any).DB;
+    if (db && typeof db.queryAsync === "function") {
+      const rows = await db.queryAsync(
+        `SELECT itemID FROM itemNotes WHERE parentItemID = ?
+           AND itemID NOT IN (SELECT itemID FROM deletedItems)`,
+        [item.id],
+      );
+      if (rows) {
+        return (rows as any[])
+          .map((r) => Number(artifactRowValue(r, "itemID")))
+          .filter((n) => Number.isFinite(n) && n > 0);
+      }
+    }
+  } catch {
+    // ignore
+  }
+  return (item.getNotes() || []).map(Number).filter((n) => n > 0);
+}
+
+async function freshArtifactAttachmentIds(item: Zotero.Item): Promise<number[]> {
+  try {
+    return (item.getAttachments() || []).map(Number).filter((n) => n > 0);
+  } catch {
+    return [];
+  }
+}
+
 /**
  * Imports (or updates) a NotebookLM Studio artifact in a Zotero collection.
  */
@@ -216,24 +310,36 @@ export async function importArtifact(
   const idTag = `n2z-artifact-id:${artifactId}`;
   const mapping = getMapping(payload.collectionId);
 
-  // Find existing imported item for overwrite/dedupe.
-  let parent: Zotero.Item | null = null;
-  const childItems = collection.getChildItems(false) as Zotero.Item[];
-  for (const item of childItems) {
-    if (item.itemType === "note") continue;
-    if (item.getTags().some((t) => t.tag === idTag)) {
-      parent = item;
-      break;
+  // Find existing imported item(s) for overwrite/dedupe. Match by artifact
+  // id tag first, then by title + artifact type tag to survive id changes.
+  const artifactTitle = payload.title || payload.fileName || "NotebookLM artifact";
+  const matchingParents = await listExistingArtifactParents(
+    collection,
+    artifactTitle,
+    idTag,
+    typeTag,
+  );
+  let parent: Zotero.Item | null = matchingParents[0] || null;
+  const duplicateParents = matchingParents.slice(1);
+  const updated = Boolean(parent);
+  if (parent) {
+    try {
+      const cols = parent.getCollections ? parent.getCollections() : [];
+      if (!cols.includes(collection.id)) {
+        parent.addToCollection(collection.id);
+        await parent.saveTx();
+      }
+    } catch {
+      // ignore
     }
   }
-  const updated = Boolean(parent);
 
   if (!parent) {
     parent = new Zotero.Item("document");
     parent.libraryID = libraryID;
   }
 
-  parent.setField("title", payload.title || payload.fileName || "NotebookLM artifact");
+  parent.setField("title", artifactTitle);
   parent.setField(
     "abstractNote",
     `Imported from NotebookLM (${payload.artifactType || "artifact"})`,
@@ -279,13 +385,26 @@ export async function importArtifact(
     // On overwrite, remove previous child attachments so we do not accumulate
     // duplicates.
     if (updated) {
-      const oldAtt = parent.getAttachments();
+      const oldAtt = await freshArtifactAttachmentIds(parent);
       if (oldAtt.length) {
         try {
           await Zotero.Items.trashTx(oldAtt);
         } catch {
           // best effort
         }
+      }
+    }
+    // Remove duplicate artifact parent items (and their files/notes) created
+    // by older versions or repeated imports.
+    for (const dup of duplicateParents) {
+      try {
+        const dupAtt = await freshArtifactAttachmentIds(dup);
+        if (dupAtt.length) await Zotero.Items.trashTx(dupAtt);
+        const dupNotes = await freshArtifactNoteIds(dup);
+        if (dupNotes.length) await Zotero.Items.trashTx(dupNotes);
+        await Zotero.Items.trashTx([dup.id]);
+      } catch {
+        // best effort
       }
     }
 
@@ -344,12 +463,19 @@ export async function importArtifact(
     refs,
   )}</div>`;
   let sourceNote: Zotero.Item | null = null;
-  for (const noteId of parent.getNotes()) {
-    const note = Zotero.Items.get(noteId);
-    if (note?.getNote && note.getNote().includes("data-n2z-artifact-sources")) {
-      sourceNote = note;
-      break;
-    }
+  const childNoteIds = await freshArtifactNoteIds(parent);
+  const duplicateSourceNoteIds: number[] = [];
+  for (const noteId of childNoteIds) {
+    const note = Zotero.Items.getAsync
+      ? await Zotero.Items.getAsync(noteId)
+      : Zotero.Items.get(noteId);
+    const html =
+      (note && note.getNote ? (note.getNote() as string) : "") ||
+      (note?.getField ? ((note.getField("note") as string) || "") : "") ||
+      "";
+    if (!html.includes("data-n2z-artifact-sources")) continue;
+    if (!sourceNote) sourceNote = note;
+    else duplicateSourceNoteIds.push(noteId);
   }
   if (!sourceNote) {
     sourceNote = new Zotero.Item("note");
@@ -358,6 +484,13 @@ export async function importArtifact(
   }
   sourceNote.setNote(noteHtml);
   await sourceNote.saveTx();
+  if (duplicateSourceNoteIds.length) {
+    try {
+      await Zotero.Items.trashTx(duplicateSourceNoteIds);
+    } catch {
+      // best effort
+    }
+  }
 
   addImportedArtifactId(payload.collectionId, artifactId);
   setArtifactSourceRefs(payload.collectionId, artifactId, {

@@ -474,6 +474,52 @@ async function main() {
     console.log("T10 ok — note HTML normalized (lists, wrappers, headings, chrome)");
   }
 
+  // T11: re-importing a note updates one child note and trashes duplicates.
+  {
+    const first = await mod.importNote({
+      collectionId: 10,
+      notebookId: "nb-1",
+      noteTitle: "Dedupe Note",
+      noteContent: "<p>First version</p>",
+      noteType: "saved-note",
+      tags: [],
+      timestamp: new Date().toISOString(),
+      noteExternalId: "note-dedupe-1",
+    });
+    assert.ok(first);
+    const parent = items.get(first.zoteroItemId);
+    const originalNoteId = parent.getNotes()[0];
+    // Simulate a duplicate child note + a duplicate parent left by old versions.
+    const dupNote = new Zotero.Item("note");
+    dupNote.parentID = parent.id;
+    dupNote.setNote(
+      `<div class="zotero-note znv1"><h1>Dedupe Note</h1><p><strong>Source:</strong> NotebookLM</p><p>old duplicate</p></div>`,
+    );
+    await dupNote.saveTx();
+    const dupParent = new Zotero.Item("document");
+    dupParent.setField("title", "Dedupe Note");
+    dupParent.addTag("NotebookLM");
+    dupParent.addTag("n2z-type:saved-note");
+    dupParent.addToCollection(10);
+    await dupParent.saveTx();
+    const second = await mod.importNote({
+      collectionId: 10,
+      notebookId: "nb-1",
+      noteTitle: "Dedupe Note",
+      noteContent: "<p>Second version</p>",
+      noteType: "saved-note",
+      tags: [],
+      timestamp: new Date().toISOString(),
+      noteExternalId: "note-dedupe-1",
+    });
+    assert.strictEqual(second.zoteroItemId, parent.id);
+    assert.ok(trashed.includes(dupNote.id), "duplicate child note trashed");
+    assert.ok(trashed.includes(dupParent.id), "duplicate parent trashed");
+    const kept = items.get(originalNoteId);
+    assert.ok((kept.fields.note || "").includes("Second version"));
+    console.log("T11 ok — note re-import updates in place and trashes duplicates");
+  }
+
   console.log("\nAll pro plugin checks passed.");
 }
 
