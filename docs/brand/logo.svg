@@ -1,0 +1,116 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 512 512" width="512" height="512">
+  <defs>
+    <!-- Deep modern indigo-to-violet surface -->
+    <linearGradient id="bgGrad" x1="0%" y1="0%" x2="100%" y2="100%">
+      <stop offset="0%" stop-color="#172554"/>
+      <stop offset="52%" stop-color="#2e1f6e"/>
+      <stop offset="100%" stop-color="#4c1d95"/>
+    </linearGradient>
+    <!-- Ambient luminous glows -->
+    <radialGradient id="glowTL" cx="22%" cy="18%" r="62%">
+      <stop offset="0%" stop-color="#38bdf8" stop-opacity="0.42"/>
+      <stop offset="55%" stop-color="#3b82f6" stop-opacity="0.12"/>
+      <stop offset="100%" stop-color="#3b82f6" stop-opacity="0"/>
+    </radialGradient>
+    <radialGradient id="glowBR" cx="84%" cy="86%" r="58%">
+      <stop offset="0%" stop-color="#c084fc" stop-opacity="0.40"/>
+      <stop offset="55%" stop-color="#8b5cf6" stop-opacity="0.10"/>
+      <stop offset="100%" stop-color="#8b5cf6" stop-opacity="0"/>
+    </radialGradient>
+    <!-- Subtle glass rim stroke -->
+    <linearGradient id="rimGrad" x1="0%" y1="0%" x2="100%" y2="100%">
+      <stop offset="0%" stop-color="#93c5fd" stop-opacity="0.55"/>
+      <stop offset="50%" stop-color="#c4b5fd" stop-opacity="0.18"/>
+      <stop offset="100%" stop-color="#f5d0fe" stop-opacity="0.38"/>
+    </linearGradient>
+    <!-- Top bridge arc: electric sky → indigo -->
+    <linearGradient id="arcTop" x1="0%" y1="0%" x2="100%" y2="0%">
+      <stop offset="0%" stop-color="#38bdf8"/>
+      <stop offset="55%" stop-color="#60a5fa"/>
+      <stop offset="100%" stop-color="#a78bfa"/>
+    </linearGradient>
+    <!-- Bottom bridge arc: violet → emerald -->
+    <linearGradient id="arcBot" x1="100%" y1="0%" x2="0%" y2="0%">
+      <stop offset="0%" stop-color="#c084fc"/>
+      <stop offset="55%" stop-color="#38bdf8"/>
+      <stop offset="100%" stop-color="#34d399"/>
+    </linearGradient>
+    <!-- Crisp white letter sheen -->
+    <linearGradient id="letterGrad" x1="0%" y1="0%" x2="0%" y2="100%">
+      <stop offset="0%" stop-color="#ffffff"/>
+      <stop offset="100%" stop-color="#e0e7ff"/>
+    </linearGradient>
+    <filter id="softShadow" x="-25%" y="-25%" width="150%" height="165%">
+      <feDropShadow dx="0" dy="8" stdDeviation="10" flood-color="#090d1f" flood-opacity="0.45"/>
+    </filter>
+  </defs>
+
+  <!-- Rounded squircle container -->
+  <rect x="16" y="16" width="480" height="480" rx="112" fill="url(#bgGrad)"/>
+  <rect x="16" y="16" width="480" height="480" rx="112" fill="url(#glowTL)"/>
+  <rect x="16" y="16" width="480" height="480" rx="112" fill="url(#glowBR)"/>
+  <rect x="20" y="20" width="472" height="472" rx="108" fill="none" stroke="url(#rimGrad)" stroke-width="6"/>
+
+  <!-- Top curved bridge arrow (left → right) -->
+  <path
+    d="M 122 128 Q 256 68 378 124"
+    fill="none"
+    stroke="url(#arcTop)"
+    stroke-width="24"
+    stroke-linecap="round"
+  />
+  <path
+    d="M 352 94 L 392 128 L 342 142"
+    fill="none"
+    stroke="#a78bfa"
+    stroke-width="24"
+    stroke-linecap="round"
+    stroke-linejoin="round"
+  />
+
+  <!-- Bottom curved bridge arrow (right → left) -->
+  <path
+    d="M 390 384 Q 256 444 134 388"
+    fill="none"
+    stroke="url(#arcBot)"
+    stroke-width="24"
+    stroke-linecap="round"
+  />
+  <path
+    d="M 160 418 L 120 384 L 170 370"
+    fill="none"
+    stroke="#34d399"
+    stroke-width="24"
+    stroke-linecap="round"
+    stroke-linejoin="round"
+  />
+
+  <!-- Sculptural geometric NZ monogram -->
+  <g filter="url(#softShadow)">
+    <!-- N -->
+    <path
+      d="M 118 332 L 118 180 L 224 332 L 224 180"
+      fill="none"
+      stroke="url(#letterGrad)"
+      stroke-width="38"
+      stroke-linecap="round"
+      stroke-linejoin="round"
+    />
+    <!-- Z -->
+    <path
+      d="M 288 180 L 394 180 L 288 332 L 394 332"
+      fill="none"
+      stroke="url(#letterGrad)"
+      stroke-width="38"
+      stroke-linecap="round"
+      stroke-linejoin="round"
+    />
+  </g>
+
+  <!-- Subtle 4-point Gemini spark accent -->
+  <path
+    d="M 424 72 Q 427 93 448 96 Q 427 99 424 120 Q 421 99 400 96 Q 421 93 424 72 Z"
+    fill="#e0f2fe"
+    opacity="0.92"
+  />
+</svg>
