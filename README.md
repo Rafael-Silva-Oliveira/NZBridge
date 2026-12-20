@@ -184,35 +184,6 @@ Every **Pro** export attaches the file directly inside Zotero and automatically 
 
 ---
 
-<details>
-<summary><strong>Technical details, permissions &amp; building the Zotero plugin from source</strong></summary>
-
-### Architecture
-- **Zotero Plugin** (`zotero-plugin/`, open-source AGPL-3.0-or-later): runs a local HTTP API on `localhost:23119` so the extension can read your collections/attachments and save imported notes, attachments, and Related links.
-- **Browser Extension** (proprietary, distributed only via Edge Add-ons & Chrome Web Store): handles the UI, Gemini Notebook sync/extraction, and Creem Pro licensing.
-
-### Extension Permissions
-- `activeTab`, `scripting`, `debugger` — automate uploads and Studio exports on your open Gemini Notebook tab.
-- `storage` — keep settings, mappings, and license state locally in your browser.
-- `alarms` — optional Pro background check (`60s–30 min`) when a mapped notebook tab is open.
-- `declarativeNetRequestWithHostAccess` — scoped to extension background fetches so authenticated Google media redirects download cleanly.
-- Hosts: `localhost:23119` (Zotero), `notebook.google.com` & `notebooklm.google.com`, Google's artifact viewer & media CDNs (`*.scf.usercontent.goog`, `*.googleusercontent.com`, `*.usercontent.google.com`, `lh3–lh6.google.com`, `*.googlevideo.com`, `storage.googleapis.com`), and `api.creem.io` (Pro license check).
-
-### Building the Zotero Plugin from Source
-```bash
-cd zotero-plugin
-npm install
-npm run build
-```
-The compiled plugin is created at `zotero-plugin/.scaffold/build/nz-bridge.xpi`.
-
-### IT / Managed Browser Deployments (Chrome/Edge 142+)
-Allow-list the extension via [`LocalNetworkAccessAllowedForUrls`](https://chromeenterprise.google/policies/#LocalNetworkAccessAllowedForUrls) using `chrome-extension://<EXTENSION_ID>/*`.
-
-</details>
-
----
-
 ## Privacy & License
 
 - **Privacy:** 100% local — no analytics, no tracking, and no NZBridge servers. See [PRIVACY.md](PRIVACY.md).
