@@ -2,7 +2,7 @@
   "name": "nzbridge",
   "type": "module",
   "version": "0.7.0",
-  "description": "NZBridge — Bidirectional sync between Zotero and Google NotebookLM",
+  "description": "NZBridge — Bidirectional sync between Zotero and Gemini Notebook",
   "config": {
     "addonName": "NZBridge",
     "addonID": "nzbridge@notebooklm-bridge.dev",
