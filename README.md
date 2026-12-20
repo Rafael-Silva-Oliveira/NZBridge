@@ -165,7 +165,7 @@ Every **Pro** export attaches the file directly inside Zotero and automatically 
 | **Red dot / "Cannot connect to Zotero"** | Make sure Zotero is open. On **Chrome/Edge 142+**, go to `chrome://extensions` (or `edge://extensions`) → **NZBridge** → **Details** → **Site settings** → set **Local network access** to **Allow**, then click the status dot to recheck. |
 | **Nothing found on Export / Upload fails** | Make sure your Gemini Notebook tab is open, finished loading, and its interface language is set to **English**. |
 | **More than 50 sources in a collection** | Standard Gemini Notebook accounts allow up to 50 sources per notebook. Untick items you don't need or split into sub-collections. |
-| **Artifact export fails on Pro** | Make sure the artifact finished generating in Studio, your Pro license is active, and your Zotero plugin is updated to the latest release (`v0.7.0+`). |
+| **Artifact export fails on Pro** | Make sure the artifact finished generating in Studio, your Pro license is active, and your Zotero plugin is updated to the latest release (`v1.0.0+`). |
 | **Still stuck after a Google update?** | Open **Settings → General**, click **Copy Diagnostics** (privacy-safe — no notes or keys), and include it when opening a GitHub issue. |
 
 ---
