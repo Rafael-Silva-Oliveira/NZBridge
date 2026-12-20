@@ -7,27 +7,13 @@
   <a href="https://github.com/Rafael-Silva-Oliveira/NZBridge/releases/latest"><img src="https://img.shields.io/github/v/release/Rafael-Silva-Oliveira/NZBridge?label=latest&logo=github" alt="Latest release"></a>
   <a href="https://github.com/Rafael-Silva-Oliveira/NZBridge/releases/latest"><img src="https://img.shields.io/github/downloads/Rafael-Silva-Oliveira/NZBridge/latest/total?label=latest%20downloads&logo=github" alt="Latest release downloads"></a>
   <a href="https://microsoftedge.microsoft.com/addons/detail/nzbridge-%E2%80%94-notebooklm-zot/hkmphghembjnkakgpffjkgfgkgccench"><img src="https://img.shields.io/badge/Edge%20Add--ons-Install%20Extension-0078D7?logo=microsoftedge&logoColor=white" alt="Install on Edge Add-ons"></a>
+  <a href="https://www.youtube.com/watch?v=RCJhwf-Kwto"><img src="https://img.shields.io/badge/YouTube-Watch%20Demo-FF0000?logo=youtube&logoColor=white" alt="Watch Demo on YouTube"></a>
   <a href="https://www.buymeacoffee.com/rafaeloliveira"><img src="https://img.shields.io/badge/sponsor-Buy%20Me%20a%20Coffee-orange?logo=buy-me-a-coffee&logoColor=white" alt="Buy Me a Coffee"></a>
 </p>
 
 ---
 
 **NZBridge** connects your [Zotero](https://www.zotero.org/) library directly to [Gemini Notebook (NotebookLM)](https://notebook.google.com/). Send your papers into a notebook in seconds, and save your AI notes and Studio creations right back into Zotero — **100% locally on your computer, with no external servers**.
-
-<div align="center">
-  <table>
-    <tr>
-      <td align="center" valign="middle" style="border: none; padding: 0 20px;">
-        <a href="https://www.youtube.com/watch?v=RCJhwf-Kwto"><img src="https://img.shields.io/badge/YouTube-Watch%20Demo-red?style=for-the-badge&logo=youtube" alt="Watch the demo on YouTube"></a>
-      </td>
-      <td align="center" valign="middle" style="border: none; padding: 0 20px;">
-        <a href="https://buymeacoffee.com/rafaeloliveira" target="_blank">
-          <img src="https://cdn.buymeacoffee.com/buttons/v2/default-yellow.png" alt="Buy Me A Coffee" height="44">
-        </a>
-      </td>
-    </tr>
-  </table>
-</div>
 
 ---
 
