@@ -25,20 +25,6 @@
   <img src="docs/store-images/02-free-vs-pro-comparison.png" alt="Free vs. NZBridge Pro feature comparison" width="840">
 </p>
 
-| Feature | Free | NZBridge Pro |
-|---------|:----:|:------------:|
-| Import PDFs & web URLs from Zotero collections or tags | ✓ Included | ✓ Included |
-| Per-attachment picker (`▸`), duplicate detection (`✓`) & Check notebook | ✓ Included | ✓ Included |
-| Export saved Gemini Notebook text notes to Zotero | ✓ Included | ✓ Included |
-| Movable popped-out floating window | ✓ Included | ✓ Included |
-| PDF upload speed & batching | 4 files per batch | **All-at-once + per-file progress bars** |
-| Export Audio & Video Overviews, Slide Decks (PDF/PPTX), Reports & Infographics | — | **✓ Full Studio Export** |
-| Vector Mind Maps (PDF/PNG), multi-slide Flashcards & Quizzes (Landscape PDF / CSV) | — | **✓ Searchable Vector & Slides** |
-| Automatic Zotero **Related** links & clickable inline citations (`zotero://`) | — | **✓ Auto-linked References** |
-| **Relate** notes & artifacts across notebooks with citation-aware suggestions | — | **✓ Cross-Notebook Graph** |
-| **Always-on-Top sticky floating window** (stays above Gemini Notebook & Zotero) | — | **✓ Sticky Window** |
-| Custom note templates, default tags, sync history retry & auto-sync (`60s–30m`) | — | **✓ Full Automation** |
-
 > **NZBridge Pro Pricing:** **€2.49/month** *(includes a 3-day free trial)* · **€19.99/year** *(Save 33%)* · **€49.99** *(One-time Lifetime)*  
 > Activate on up to **3 devices** · Cancel anytime directly in **Settings → Pro** or the Creem Customer Portal.
 
