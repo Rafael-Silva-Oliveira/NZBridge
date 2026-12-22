@@ -1,0 +1,127 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <title>Privacy Policy — NZBridge</title>
+    <link rel="icon" type="image/png" href="brand/logo-512.png" />
+    <link rel="stylesheet" href="styles.css" />
+  </head>
+  <body>
+    <header class="nav">
+      <div class="container nav-inner">
+        <a href="index.html" class="brand">
+          <img src="brand/logo-512.png" alt="NZBridge logo" />
+          <span>NZ<span class="grad">Bridge</span></span>
+        </a>
+        <nav class="nav-links" aria-label="Primary">
+          <a href="index.html#features">Features</a>
+          <a href="index.html#pricing">Pricing</a>
+          <a href="terms.html">Terms</a>
+          <a href="refund.html">Refunds</a>
+        </nav>
+        <a href="index.html" class="btn btn-secondary btn-sm">← Back to Home</a>
+      </div>
+    </header>
+
+    <main class="legal-main">
+      <div class="container">
+        <article class="legal-card">
+          <h1>Privacy Policy</h1>
+          <p class="legal-updated">Effective date: December 22, 2026</p>
+
+          <p>
+            NZBridge consists of a free Zotero desktop plugin and a Chrome/Edge
+            browser extension operated by <strong>Rafael Oliveira</strong>. We
+            built NZBridge to keep your research completely private and local.
+          </p>
+
+          <h2>1. Summary</h2>
+          <ul>
+            <li><strong>No analytics, tracking, or advertising.</strong></li>
+            <li><strong>No NZBridge servers.</strong> We never collect, see, or store your Zotero library, PDFs, notebook contents, or notes.</li>
+            <li>The extension communicates only with <strong>Zotero on your own computer</strong> (<code>localhost:23119</code>) and with your open <strong>Gemini Notebook / NotebookLM</strong> tabs when you trigger a sync or export.</li>
+            <li>If you activate <strong>NZBridge Pro</strong>, your license key and a generic device label are sent to <strong>Creem</strong> to activate and validate your license.</li>
+          </ul>
+
+          <h2>2. Data Handled Locally</h2>
+          <p>
+            The Zotero plugin runs a local HTTP server on <code>localhost:23119</code>
+            so the browser extension can read your Zotero collections, tags, and
+            PDF attachments and save imported notes, files, and Related links
+            directly into your local Zotero library.
+          </p>
+          <p>
+            The browser extension stores settings, collection-to-notebook
+            mappings, duplicate-detection markers, cached notebook scans, and
+            local Pro license status in <code>chrome.storage.local</code> inside
+            your browser profile.
+          </p>
+
+          <h2>3. Pro Licensing &amp; Billing (Creem)</h2>
+          <p>
+            Purchases, billing, tax/VAT, invoices, and receipts are handled by
+            <strong>Creem</strong> as Merchant of Record under the
+            <a href="https://www.creem.io/privacy" target="_blank" rel="noopener noreferrer"
+              >Creem Privacy Policy</a
+            >. We never receive or store your payment card details.
+          </p>
+          <p>
+            When you activate or validate a Pro license key, the extension calls
+            Creem's public Client License API (<code>https://api.creem.io</code>)
+            with your license key and a device instance label (for example,
+            <code>NZBridge Pro (Windows)</code>). Validation runs at most once
+            every 24 hours with a 7-day offline grace period.
+          </p>
+
+          <h2>4. Browser Permissions</h2>
+          <ul>
+            <li><code>activeTab</code>, <code>scripting</code>, <code>debugger</code> — automate uploads and Studio exports on Gemini Notebook / NotebookLM tabs when you trigger an action.</li>
+            <li><code>storage</code> — save preferences, mappings, cached scans, and local license status.</li>
+            <li><code>alarms</code> — optional Pro background auto-sync checks (60 seconds to 30 minutes) when a mapped notebook tab is open.</li>
+            <li><code>declarativeNetRequestWithHostAccess</code> — scoped strictly to extension background fetches so authenticated Google CDN redirects download your own artifacts cleanly.</li>
+            <li>Host permissions — <code>localhost:23119</code> (local Zotero), <code>notebook.google.com</code> / <code>notebooklm.google.com</code>, Google's artifact viewer &amp; media CDNs serving your own outputs, and <code>api.creem.io</code> (Pro license verification).</li>
+          </ul>
+
+          <h2>5. Support Communications</h2>
+          <p>
+            If you email us at
+            <a href="mailto:sciencepond@gmail.com">sciencepond@gmail.com</a> (or
+            use the optional Pro Priority Support form), we use your email
+            address and message solely to respond to your support request.
+            Optional diagnostics attached by the form never include note text,
+            notebook URLs, or license keys.
+          </p>
+
+          <h2>6. Contact</h2>
+          <p>
+            For privacy questions or data requests, contact
+            <a href="mailto:sciencepond@gmail.com">sciencepond@gmail.com</a>.
+          </p>
+        </article>
+      </div>
+    </main>
+
+    <footer class="footer">
+      <div class="container">
+        <div class="footer-inner">
+          <a href="index.html" class="brand">
+            <img src="brand/logo-512.png" alt="NZBridge logo" />
+            <span>NZ<span class="grad">Bridge</span></span>
+          </a>
+          <div class="footer-links">
+            <a href="index.html">Home</a>
+            <a href="terms.html">Terms of Service</a>
+            <a href="privacy.html">Privacy Policy</a>
+            <a href="refund.html">Refund Policy</a>
+            <a href="mailto:sciencepond@gmail.com">sciencepond@gmail.com</a>
+          </div>
+        </div>
+        <div class="footer-copy">
+          <span>© 2026 NZBridge — Operated by Rafael Oliveira.</span>
+          <span>100% local · No external NZBridge servers.</span>
+        </div>
+      </div>
+    </footer>
+  </body>
+</html>
