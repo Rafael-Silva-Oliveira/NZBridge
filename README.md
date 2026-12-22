@@ -6,6 +6,7 @@
   <a href="https://github.com/Rafael-Silva-Oliveira/NZBridge/releases"><img src="https://img.shields.io/github/downloads/Rafael-Silva-Oliveira/NZBridge/total?label=downloads&logo=github" alt="GitHub all releases"></a>
   <a href="https://github.com/Rafael-Silva-Oliveira/NZBridge/releases/latest"><img src="https://img.shields.io/github/v/release/Rafael-Silva-Oliveira/NZBridge?label=latest&logo=github" alt="Latest release"></a>
   <a href="https://github.com/Rafael-Silva-Oliveira/NZBridge/releases/latest"><img src="https://img.shields.io/github/downloads/Rafael-Silva-Oliveira/NZBridge/latest/total?label=latest%20downloads&logo=github" alt="Latest release downloads"></a>
+  <a href="https://chromewebstore.google.com/detail/nzbridge-gemini-notebook/bbdnfkoohigopobbddipknolkcndmkoe"><img src="https://img.shields.io/badge/Chrome%20Web%20Store-Install%20Extension-4285F4?logo=googlechrome&logoColor=white" alt="Install on Chrome Web Store"></a>
   <a href="https://microsoftedge.microsoft.com/addons/detail/nzbridge-%E2%80%94-notebooklm-zot/hkmphghembjnkakgpffjkgfgkgccench"><img src="https://img.shields.io/badge/Edge%20Add--ons-Install%20Extension-0078D7?logo=microsoftedge&logoColor=white" alt="Install on Edge Add-ons"></a>
   <a href="https://www.youtube.com/watch?v=RCJhwf-Kwto"><img src="https://img.shields.io/badge/YouTube-Watch%20Demo-FF0000?logo=youtube&logoColor=white" alt="Watch Demo on YouTube"></a>
   <a href="https://www.buymeacoffee.com/rafaeloliveira"><img src="https://img.shields.io/badge/sponsor-Buy%20Me%20a%20Coffee-orange?logo=buy-me-a-coffee&logoColor=white" alt="Buy Me a Coffee"></a>
@@ -75,8 +76,8 @@ That's it — NZBridge starts automatically whenever Zotero is open.
 > [!IMPORTANT]
 > Install the browser extension directly from your browser's official store (it is no longer distributed as a `.zip` file here). This keeps you updated automatically and includes both **Free** and **Pro** features in one extension.
 
+- **Google Chrome:** [**Install from Chrome Web Store**](https://chromewebstore.google.com/detail/nzbridge-gemini-notebook/bbdnfkoohigopobbddipknolkcndmkoe)
 - **Microsoft Edge:** [**Install from Microsoft Edge Add-ons**](https://microsoftedge.microsoft.com/addons/detail/nzbridge-%E2%80%94-notebooklm-zot/hkmphghembjnkakgpffjkgfgkgccench)
-- **Google Chrome:** Chrome Web Store *(coming soon)*
 
 Pin the **NZBridge** icon to your browser toolbar so it's always one click away.
 
