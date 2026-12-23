@@ -83,7 +83,7 @@ Pin the **NZBridge** icon to your browser toolbar so it's always one click away.
 
 ### Before You Start
 
-- **Zotero 7–10** and **Chrome or Edge 116+** are required.
+- **Zotero 7–11** and **Chrome or Edge 116+** are required.
 - **Keep Gemini Notebook in English:** NZBridge currently requires Gemini Notebook's interface language to be set to **English**.
 - **Using Chrome or Edge 142+?** If the dot in the top-right corner stays red while Zotero is open, allow local access once: open `chrome://extensions` (or `edge://extensions`) → **NZBridge** → **Details** → **Site settings** → set **Local network access** to **Allow**.
 

@@ -4,6 +4,11 @@ import { registerPrefsScripts } from "./modules/preferenceScript";
 import { registerServer, unregisterServer } from "./modules/server";
 import { registerMenus } from "./modules/menuUI";
 
+// Per-window toolkit instances so Zotero 11's multiple main windows each
+// register and clean up their own menus independently without clobbering
+// other open windows.
+const windowToolkits = new Map<Window, ReturnType<typeof createZToolkit>>();
+
 async function onStartup() {
   await Promise.all([
     Zotero.initializationPromise,
@@ -32,21 +37,34 @@ async function onStartup() {
 }
 
 async function onMainWindowLoad(win: _ZoteroTypes.MainWindow): Promise<void> {
-  addon.data.ztoolkit = createZToolkit();
+  if (windowToolkits.has(win)) {
+    return;
+  }
+
+  const winToolkit = createZToolkit();
+  windowToolkits.set(win, winToolkit);
 
   win.MozXULElement.insertFTLIfNeeded(
     `${addon.data.config.addonRef}-mainWindow.ftl`,
   );
 
-  // Register right-click context menus on collections
-  registerMenus();
+  // Register right-click context menus scoped to this specific main window
+  registerMenus(win, winToolkit);
 }
 
-async function onMainWindowUnload(_win: Window): Promise<void> {
-  ztoolkit.unregisterAll();
+async function onMainWindowUnload(win: Window): Promise<void> {
+  const winToolkit = windowToolkits.get(win);
+  if (winToolkit) {
+    winToolkit.unregisterAll();
+    windowToolkits.delete(win);
+  }
 }
 
 function onShutdown(): void {
+  for (const winToolkit of windowToolkits.values()) {
+    winToolkit.unregisterAll();
+  }
+  windowToolkits.clear();
   ztoolkit.unregisterAll();
   unregisterServer();
   addon.data.alive = false;
